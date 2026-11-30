@@ -1,6 +1,6 @@
 # B8 Move the table to 3D (D1)
 
-Status: B8.1–B8.5 done; the gate after B8.4 is passed. Next: B8.6.
+Status: B8.1–B8.6 done except deleting this plan; waiting for the user to say "finish".
 
 ## Goal
 
@@ -66,7 +66,7 @@ New runtime dependency, approved by this plan: `three` (already installed as 0.1
   - Delete backlog B1: it is about `Canvas2DRenderer` text, which the game no longer uses.
   - Visible after: nothing: dead code only.
   - Needs you: nothing.
-- [ ] **B8.6 Docs, comparison page removal, finish.**
+- [x] **B8.6 Docs, comparison page removal, finish.**
   - Delete `compare.html` and `src/compare/`.
   - `AGENTS.md`: the intro (a 3D table), the Layout lines for `src/anim`, `src/table`, `src/ui`, and the removed compare entry; one invariant line for the world axes and that picking uses the piece's own height. Under 200 lines.
   - `docs/design/game.md`: it names no flat look today; add one line that the table is seen from the player's seat at an angle and the player presses what they see, only if the doc then reads right.

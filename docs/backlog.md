@@ -20,4 +20,3 @@ completes it, and bump `Next ID:` when adding one.
 - B5 Phone layout: the landscape table is small on a portrait phone; give phones their own table arrangement, for example zones stacked vertically (`src/table/layout.ts`).
 - B6 Shop UI framework: move the panel to Preact with signals, as in the other incremental games, once menus grow beyond the upgrade list (`src/ui/panel.ts`, see D4).
 - B7 Show the helpers: draw a hand or a small character when a flipper or thrower acts, so automatic flips don't look like coins moving on their own (`Table.runHelpers`).
-- B8 Move the table to 3D as D1 decides (plan: `docs/plans/3d-table-look.md`).

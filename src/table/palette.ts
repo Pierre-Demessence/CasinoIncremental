@@ -10,7 +10,6 @@ export const palette = {
   marking: 'rgba(233, 196, 106, 0.55)',
   popupFill: '#ffe08a',
   popupStroke: 'rgba(40, 20, 0, 0.85)',
-  shadow: 'rgba(0, 20, 8, 0.38)',
   woodDark: '#3b2412',
   woodLight: '#6b4423',
 } as const;

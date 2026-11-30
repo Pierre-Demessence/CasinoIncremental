@@ -7,7 +7,8 @@ across the felt; the fun is in seeing them land, not in reading numbers.
 ## Core loop
 
 1. The player presses a coin or a die (or sweeps across several while holding
-   the button). It flies, spins and lands.
+   the button). It flies, spins and lands. The table is seen from the
+   player's seat at an angle, and the player presses what they see.
 2. A winning result pays at the moment it lands, with a floating `+$n`.
 3. Money buys upgrades: more pieces, better payouts, better odds, and helpers
    that play automatically.

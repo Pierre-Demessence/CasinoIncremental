@@ -1,9 +1,9 @@
 # AGENTS.md
 
-Agent operating notes for **Casino Incremental**: a 2D incremental game about
-games of chance (coin flips, dice, later cards and roulette), built with Vite,
-strict TypeScript and the `@pierre/ecs` engine. Steam is the main target; the
-same build runs in the browser.
+Agent operating notes for **Casino Incremental**: an incremental game about
+games of chance (coin flips, dice, later cards and roulette) played on a 3D
+table, built with Vite, strict TypeScript, three.js and the `@pierre/ecs`
+engine. Steam is the main target; the same build runs in the browser.
 
 ## Commands
 
@@ -22,18 +22,18 @@ Run lint, test and build before considering work done.
 - `src/main.ts` — entry point: loads assets, wires the table, panel, input and frame loop.
 - `src/game/` — pure rules: `economy.ts` (upgrades, prices, derived stats), `rate-meter.ts`.
 - `src/anim/` — pure animation plans: a flip or roll is planned from an
-  outcome already chosen, then sampled by time (`coin-flip.ts`, `dice-roll.ts`).
-- `src/table/` — the felt: `table.ts` owns the ECS world (coins, dice, payout
-  popups), `view.ts` draws it, `layout.ts` holds world sizes and zones,
-  `assets.ts` loads sprites and sounds, `palette.ts` holds the canvas art colors.
-- `src/ui/panel.ts` — money and the upgrade shop (plain DOM).
+  outcome already chosen, then sampled by time (`coin-flip.ts`, `dice-roll.ts`);
+  `pose3d.ts` turns them into 3D poses.
+- `src/table/` — the felt: `table.ts` owns the ECS world (rules only: coins,
+  dice, payout popups), `view.ts` draws it with three.js (`scene.ts`, `pieces.ts`,
+  `felt.ts`) and the popups on an overlay canvas, `camera.ts` is the one camera
+  for drawing, picking and popups, `layout.ts` holds world sizes and zones,
+  `assets.ts` loads sprites and sounds, `palette.ts` holds the art colors.
+- `src/ui/panel.ts` — money and the upgrade shop (plain DOM), beside the table canvas.
 - `src/format.ts` — money and rate labels; `src/sound.ts` — sound effects.
 - `src/assets/kenney/` — CC0 Kenney assets, with their license files.
 - `src/style.css` — UI color tokens and layout.
 - `index.html` — Vite HTML entry; `%APP_NAME%` is replaced from `brand.json` at build time.
-- `compare.html` + `src/compare/` — throwaway page (dev server, `/compare.html`)
-  comparing today's flat look with two 3D looks; not in the build. The only
-  user of the `three` dev dependency: delete both once a look is chosen.
 - `docs/` — `backlog.md` (everything not done, `B<n>` IDs), `decisions.md`
   (non-obvious decisions and why), `design/game.md` (the game as designed),
   `plans/` (work in progress, deleted when finished).
@@ -49,7 +49,7 @@ Run lint, test and build before considering work done.
 
 ## Conventions
 
-- UI colors come from the tokens in `src/style.css`; canvas art colors come
+- UI colors come from the tokens in `src/style.css`; table art colors come
   from `src/table/palette.ts`. Never hard-code a color elsewhere. The game has
   one dark look and does not follow the OS theme.
 - Import from `@/…` instead of long relative paths.
@@ -64,4 +64,7 @@ Run lint, test and build before considering work done.
 
 - Game rules pick every result (flip, roll) before its animation starts; the
   animation only plays it out. Never read a result back from an animation.
+- World axes: X is the table's x, Y is height above the felt, Z is the table's y
+  (towards the player). A press is tested at the piece's own height (`FeltAt`),
+  never at felt height, or the hit area misses the piece as drawn.
 - The app name comes from `brand.json`; never hard-code it in `index.html`.

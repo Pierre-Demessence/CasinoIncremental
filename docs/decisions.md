@@ -12,8 +12,8 @@ makes it self-evident.
 
 The table is 3D, drawn with three.js: a fixed orthographic camera tilted 60°
 from the table's front edge, toon lighting, the Kenney art as textures, and
-each kind of piece drawn as one instanced mesh. Measured on a throwaway
-comparison page, it drew 20,000 moving pieces in about 3 ms per frame, where
+each kind of piece drawn as one instanced mesh. Measured in a throwaway
+prototype (since deleted), it drew 20,000 moving pieces in about 3 ms per frame, where
 flat 2D sprites took about 120 ms. It also gives real shadows and room for
 shapes flat sprites fake badly (a roulette wheel, chip stacks, bending
 cards). The orthographic camera keeps every piece the same size anywhere on
