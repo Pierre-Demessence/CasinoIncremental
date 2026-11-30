@@ -31,6 +31,9 @@ Run lint, test and build before considering work done.
 - `src/assets/kenney/` — CC0 Kenney assets, with their license files.
 - `src/style.css` — UI color tokens and layout.
 - `index.html` — Vite HTML entry; `%APP_NAME%` is replaced from `brand.json` at build time.
+- `compare.html` + `src/compare/` — throwaway page (dev server, `/compare.html`)
+  comparing today's flat look with two 3D looks; not in the build. The only
+  user of the `three` dev dependency: delete both once a look is chosen.
 - `docs/` — `backlog.md` (everything not done, `B<n>` IDs), `decisions.md`
   (non-obvious decisions and why), `design/game.md` (the game as designed),
   `plans/` (work in progress, deleted when finished).
