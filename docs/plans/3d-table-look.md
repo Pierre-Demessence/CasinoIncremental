@@ -1,6 +1,6 @@
 # B8 Move the table to 3D (D1)
 
-Status: B8.1 done. Next: B8.2.
+Status: B8.1–B8.2 done. Next: B8.3.
 
 ## Goal
 
@@ -46,7 +46,7 @@ New runtime dependency, approved by this plan: `three` (already installed as 0.1
   - Check: `npm test`, `npm run lint`, `npm run build`.
   - Visible after: nothing: the poses are used from B8.3.
   - Needs you: nothing.
-- [ ] **B8.2 Camera, fit and picking math.**
+- [x] **B8.2 Camera, fit and picking math.**
   - `src/table/camera.ts`: the elevation, distance and light direction; a function that creates the camera; `fitCamera(camera, cssW, cssH)`; `feltAt(camera, px, py, cssW, cssH, height)`; `screenOf(camera, point3D, cssW, cssH)`.
   - Tests for AC8, and for AC2's geometry: the spot behind a die's top-face centre maps within `HIT_RADIUS` at mid-height and outside it at felt height.
   - Visible after: nothing: pure math, used from B8.3.
