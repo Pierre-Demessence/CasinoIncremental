@@ -13,8 +13,8 @@ import type { GameAssets } from '@/table/assets';
 
 import { UPGRADES } from '@/game/economy';
 import { CAMERA_DISTANCE, CAMERA_TARGET, TOWARD_LIGHT } from '@/table/camera';
-import { drawFeltTexture } from '@/table/felt';
-import { MAX_COINS, WORLD_H, WORLD_W } from '@/table/layout';
+import { drawFeltTexture, drawLockedZone } from '@/table/felt';
+import { DICE_ZONE, MAX_COINS, WORLD_H, WORLD_W } from '@/table/layout';
 import { palette } from '@/table/palette';
 import { Pieces, texture } from '@/table/pieces';
 
@@ -26,6 +26,8 @@ const MAX_DICE = 1 + UPGRADES.find(u => u.id === 'extraDie')!.maxLevel;
 
 /** The felt, the pieces and the lights. */
 export interface TableScene {
+  /** The veil and lock icon over the dice zone, shown until the dice table is bought. */
+  lockedZone: Mesh;
   pieces: Pieces;
   scene: Scene;
 }
@@ -38,6 +40,15 @@ export function createScene(assets: GameAssets): TableScene {
   shadows.rotation.x = -Math.PI / 2;
   shadows.position.set(WORLD_W / 2, 0.2, WORLD_H / 2);
   shadows.receiveShadow = true;
+
+  const lockedZone = new Mesh(
+    new PlaneGeometry(DICE_ZONE.w, DICE_ZONE.h),
+    new MeshBasicMaterial({ depthWrite: false, map: texture(drawLockedZone(assets.lock)), transparent: true }),
+  );
+  // Transparent objects sort by depth; the shadow plane writes depth and would hide a veil drawn after it.
+  lockedZone.renderOrder = -1;
+  lockedZone.rotation.x = -Math.PI / 2;
+  lockedZone.position.set(DICE_ZONE.x + DICE_ZONE.w / 2, 0.1, DICE_ZONE.y + DICE_ZONE.h / 2);
 
   const pieces = new Pieces(assets, MAX_COINS, MAX_DICE);
 
@@ -56,6 +67,6 @@ export function createScene(assets: GameAssets): TableScene {
   sun.shadow.bias = -0.0005;
 
   const scene = new Scene();
-  scene.add(felt, shadows, pieces.dice, pieces.coins, sun, sun.target, new AmbientLight(light, AMBIENT_INTENSITY));
-  return { pieces, scene };
+  scene.add(felt, lockedZone, shadows, pieces.dice, pieces.coins, sun, sun.target, new AmbientLight(light, AMBIENT_INTENSITY));
+  return { lockedZone, pieces, scene };
 }

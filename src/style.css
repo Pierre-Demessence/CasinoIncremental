@@ -48,6 +48,12 @@ body {
   cursor: pointer;
 }
 
+/* The popups' canvas sits over the table and lets every press through. */
+.stage .overlay {
+  position: absolute;
+  pointer-events: none;
+}
+
 .panel {
   display: flex;
   flex-direction: column;

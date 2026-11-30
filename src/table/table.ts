@@ -38,7 +38,9 @@ export interface TableEvents {
 }
 
 export const POPUP_MS = 900;
-const POPUP_RISE = 46;
+/** A popup starts this high above the piece's spot and rises by {@link POPUP_RISE}; at 60° a height unit is half a screen unit. */
+const POPUP_START = 80;
+const POPUP_RISE = 92;
 /** Height at which a sprite looks this much bigger, as if closer to the camera. */
 const PERSPECTIVE = 450;
 /** Render-order offset that keeps airborne pieces above resting ones. */
@@ -264,7 +266,7 @@ export class Table {
     const done: EntityId[] = [];
     for (const [id, popup, body] of this.world.query(PopupDef, BodyDef)) {
       popup.elapsedMs += dtMs;
-      body.z = POPUP_RISE * Math.min(1, popup.elapsedMs / POPUP_MS);
+      body.z = POPUP_START + POPUP_RISE * Math.min(1, popup.elapsedMs / POPUP_MS);
       if (popup.elapsedMs >= POPUP_MS)
         done.push(id);
     }
@@ -275,7 +277,7 @@ export class Table {
   private pay(amount: number, at: Body): void {
     this.events.earn(amount);
     const id = this.world.createEntity();
-    this.world.getStore(BodyDef).set(id, { x: at.x, y: at.y - 40, z: 0 });
+    this.world.getStore(BodyDef).set(id, { x: at.x, y: at.y, z: POPUP_START });
     this.world.getStore(PopupDef).set(id, { elapsedMs: 0, text: `+$${amount}` });
   }
 

@@ -1,6 +1,6 @@
 # B8 Move the table to 3D (D1)
 
-Status: B8.1–B8.3 done. Next: B8.4.
+Status: B8.1–B8.4 done; the user's gate after B8.4 is open. Next: B8.5.
 
 ## Goal
 
@@ -57,7 +57,7 @@ New runtime dependency, approved by this plan: `three` (already installed as 0.1
   - Browser check (headless, real mouse): AC1 against `/compare.html`, AC2 and AC3 by click and drag, AC8 at the three sizes, AC9. Use `?money=5000` for dice. Run `npm audit`.
   - Visible after: the game is 3D, with working press and sweep; payout popups and the dice lock are missing until B8.4.
   - Needs you: nothing.
-- [ ] **B8.4 Payout popups and the locked dice zone in 3D.**
+- [x] **B8.4 Payout popups and the locked dice zone in 3D.**
   - The overlay canvas and projected popups (AC5); the veil and lock plane (AC6); the `pay()` anchor change. Screenshots at desktop (1280 × 720) and phone (390 × 844) width: mid-popup, dice locked, dice unlocked with 6 dice in flight.
   - Visible after: popups and the lock are back, in 3D.
   - Needs you: the gate: play the game. Check that popups read well, the lock reads as locked, pressing and sweeping feel right at the angle, and nothing feels slower than before. (stops the run)

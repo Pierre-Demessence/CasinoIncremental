@@ -8,7 +8,7 @@ import type { SoundKind } from '@/table/table';
 import { DIE_EDGE } from '@/anim/pose3d';
 import { newEconomy } from '@/game/economy';
 import { createCamera, feltAt, fitCamera, screenOf } from '@/table/camera';
-import { BodyDef, CoinDef, DieDef } from '@/table/components';
+import { BodyDef, CoinDef, DieDef, PopupDef } from '@/table/components';
 import { coinSlot } from '@/table/layout';
 import { Table } from '@/table/table';
 
@@ -151,5 +151,26 @@ describe('table', () => {
     // The sweep starts and ends off the die, so only the points between its ends can hit it.
     table.pressAlong(pointer(-200), pointer(200));
     expect([...table.world.query(DieDef)][0]![1].roll).not.toBeNull();
+  });
+
+  it('shows a payout popup at the paying piece, rising above it', () => {
+    const { eco, table } = setup();
+    eco.levels.coinValue = 2;
+    const popups = () => [...table.world.query(PopupDef, BodyDef)].map(([, popup, body]) => ({ ...body, text: popup.text }));
+    let attempt = 0;
+    // Presses coins until one lands on heads, since only heads pays.
+    while (popups().length === 0 && attempt++ < 40) {
+      table.pressAt(flat(coinSlot(0)));
+      runFor(table, 1200);
+    }
+    const [first] = popups();
+    expect(first).toBeDefined();
+    expect(first!.text).toBe('+$3');
+    expect(first!.z).toBeGreaterThan(DIE_EDGE);
+    // The coin drifts a few units sideways in flight; the popup starts where it landed.
+    expect(Math.abs(first!.x - coinSlot(0).x)).toBeLessThan(10);
+    expect(first!.y).toBe(coinSlot(0).y);
+    runFor(table, 160);
+    expect(popups()[0]!.z).toBeGreaterThan(first!.z);
   });
 });

@@ -3,6 +3,22 @@ import { palette } from '@/table/palette';
 
 /** Texels per world unit of the table texture, so the markings stay sharp on high-density screens. */
 const TEXTURE_SCALE = 2;
+const LOCK_SIZE = 96;
+
+/** The veil that dims the dice zone while it is locked, with the lock icon at its centre. */
+export function drawLockedZone(lock: HTMLCanvasElement): HTMLCanvasElement {
+  const canvas = document.createElement('canvas');
+  canvas.width = DICE_ZONE.w * TEXTURE_SCALE;
+  canvas.height = DICE_ZONE.h * TEXTURE_SCALE;
+  const ctx = canvas.getContext('2d')!;
+  ctx.scale(TEXTURE_SCALE, TEXTURE_SCALE);
+  ctx.fillStyle = palette.lockedVeil;
+  ctx.beginPath();
+  ctx.roundRect(0, 0, DICE_ZONE.w, DICE_ZONE.h, 26);
+  ctx.fill();
+  ctx.drawImage(lock, (DICE_ZONE.w - LOCK_SIZE) / 2, (DICE_ZONE.h - LOCK_SIZE) / 2, LOCK_SIZE, LOCK_SIZE);
+  return canvas;
+}
 
 /** The wood rim, felt and zone markings, on a texture that covers the whole table. */
 export function drawFeltTexture(): HTMLCanvasElement {

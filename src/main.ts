@@ -4,7 +4,7 @@ import { AnimationFrameTickSource } from '@pierre/ecs/modules/tick';
 
 import type { FeltAt } from '@/table/camera';
 
-import { buy, newEconomy } from '@/game/economy';
+import { buy, diceCount, newEconomy } from '@/game/economy';
 import { RateMeter } from '@/game/rate-meter';
 import { Sounds } from '@/sound';
 import { loadAssets } from '@/table/assets';
@@ -79,7 +79,7 @@ async function start(app: HTMLElement): Promise<void> {
   const ticks = new AnimationFrameTickSource();
   ticks.subscribe(({ deltaMs }) => {
     table.update(Math.min(deltaMs ?? 0, MAX_STEP_MS));
-    view.draw(table);
+    view.draw(table, diceCount(eco) > 0);
     panel.update(meter.perSecond(performance.now()));
   });
   ticks.start();
