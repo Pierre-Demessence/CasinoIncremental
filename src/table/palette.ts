@@ -4,6 +4,7 @@ export const palette = {
   coinTailsShade: 'rgba(110, 60, 0, 0.28)',
   feltCenter: '#22834f',
   feltEdge: '#0e4a2b',
+  light: '#ffffff',
   lockIcon: 'rgba(255, 255, 255, 0.45)',
   lockedVeil: 'rgba(0, 0, 0, 0.22)',
   marking: 'rgba(233, 196, 106, 0.55)',

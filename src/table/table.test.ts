@@ -1,18 +1,28 @@
 import { makeSeededRng } from '@pierre/ecs/modules/rng';
 import { describe, expect, it } from 'vitest';
 
+import type { Point } from '@/anim/dice-roll';
+import type { FeltAt } from '@/table/camera';
+import type { SoundKind } from '@/table/table';
+
+import { DIE_EDGE } from '@/anim/pose3d';
 import { newEconomy } from '@/game/economy';
-import { CoinDef, DieDef } from '@/table/components';
+import { createCamera, feltAt, fitCamera, screenOf } from '@/table/camera';
+import { BodyDef, CoinDef, DieDef } from '@/table/components';
 import { coinSlot } from '@/table/layout';
 import { Table } from '@/table/table';
+
+/** A pointer whose felt point is the same at every height, as when looking straight down. */
+const flat = (p: Point): FeltAt => () => p;
 
 function setup(seed = 1) {
   const eco = newEconomy();
   const earned: number[] = [];
-  const table = new Table(eco, { earn: amount => earned.push(amount), sound: () => {} }, makeSeededRng(seed));
+  const sounds: SoundKind[] = [];
+  const table = new Table(eco, { earn: amount => earned.push(amount), sound: kind => sounds.push(kind) }, makeSeededRng(seed));
   table.sync();
   const coins = () => [...table.world.query(CoinDef)].map(([, coin]) => coin);
-  return { coins, earned, eco, table };
+  return { coins, earned, eco, sounds, table };
 }
 
 function runFor(table: Table, ms: number): void {
@@ -25,7 +35,7 @@ describe('table', () => {
     for (let seed = 1; seed <= 20; seed++) {
       const { coins, earned, eco, table } = setup(seed);
       eco.levels.coinValue = 2;
-      expect(table.pressAt(coinSlot(0))).toBe(true);
+      expect(table.pressAt(flat(coinSlot(0)))).toBe(true);
       const outcome = coins()[0]!.flip!.outcome;
       runFor(table, 1200);
       expect(coins()[0]!.flip).toBeNull();
@@ -36,8 +46,8 @@ describe('table', () => {
 
   it('ignores a press on a coin already in the air', () => {
     const { table } = setup();
-    expect(table.pressAt(coinSlot(0))).toBe(true);
-    expect(table.pressAt(coinSlot(0))).toBe(false);
+    expect(table.pressAt(flat(coinSlot(0)))).toBe(true);
+    expect(table.pressAt(flat(coinSlot(0)))).toBe(false);
   });
 
   it('lets a newly hired flipper flip a coin right away', () => {
@@ -56,7 +66,7 @@ describe('table', () => {
     const left = slots.reduce((a, b) => (a.x < b.x ? a : b));
     const right = slots.reduce((a, b) => (a.x > b.x ? a : b));
     // One sweep event straight across the middle row.
-    table.pressAlong({ x: left.x - 60, y: left.y }, { x: right.x + 60, y: left.y });
+    table.pressAlong(flat({ x: left.x - 60, y: left.y }), flat({ x: right.x + 60, y: left.y }));
     const crossed = slots.filter(s => Math.abs(s.y - left.y) < 30).length;
     expect(coins().filter(c => c.flip).length).toBe(crossed);
     expect(crossed).toBeGreaterThan(1);
@@ -94,5 +104,52 @@ describe('table', () => {
     table.sync();
     expect([...table.world.query(CoinDef)]).toHaveLength(1);
     expect([...table.world.query(DieDef)]).toHaveLength(3);
+  });
+
+  it('plays coinLand when a coin lands and diceThrow when a roll starts', () => {
+    const { eco, sounds, table } = setup();
+    expect(table.pressAt(flat(coinSlot(0)))).toBe(true);
+    runFor(table, 100);
+    expect(sounds).toEqual([]);
+    runFor(table, 1100);
+    expect(sounds).toEqual(['coinLand']);
+
+    eco.levels.diceTable = 1;
+    eco.levels.thrower = 1;
+    table.sync();
+    table.update(16);
+    expect(sounds.filter(kind => kind === 'diceThrow')).toHaveLength(1);
+  });
+
+  it('rolls a die pressed on the back half of its top face, as drawn', () => {
+    const { eco, table } = setup();
+    eco.levels.diceTable = 1;
+    table.sync();
+    const [, body] = [...table.world.query(DieDef, BodyDef)].map(([id, , b]) => [id, b] as const)[0]!;
+    const camera = createCamera();
+    fitCamera(camera, 1280, 720);
+    // 15 units behind the centre of the top face, where a die lying at (x, y) is drawn.
+    const px = screenOf(camera, { x: body.x, y: DIE_EDGE, z: body.y - 15 }, 1280, 720);
+    const at: FeltAt = height => feltAt(camera, px.x, px.y, 1280, 720, height);
+    // The same pixel tested at felt height, as a flat press would, misses the die.
+    expect(table.pressAt(flat(at(0)))).toBe(false);
+    expect(table.pressAt(at)).toBe(true);
+    expect([...table.world.query(DieDef)][0]![1].roll).not.toBeNull();
+  });
+
+  it('rolls a die swept along the back of its top face, with a real camera', () => {
+    const { eco, table } = setup();
+    eco.levels.diceTable = 1;
+    table.sync();
+    const [, body] = [...table.world.query(DieDef, BodyDef)].map(([id, , b]) => [id, b] as const)[0]!;
+    const camera = createCamera();
+    fitCamera(camera, 1280, 720);
+    const pointer = (dx: number): FeltAt => {
+      const px = screenOf(camera, { x: body.x + dx, y: DIE_EDGE, z: body.y - 15 }, 1280, 720);
+      return height => feltAt(camera, px.x, px.y, 1280, 720, height);
+    };
+    // The sweep starts and ends off the die, so only the points between its ends can hit it.
+    table.pressAlong(pointer(-200), pointer(200));
+    expect([...table.world.query(DieDef)][0]![1].roll).not.toBeNull();
   });
 });

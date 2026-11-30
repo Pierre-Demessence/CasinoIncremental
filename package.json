@@ -18,7 +18,8 @@
     "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
-    "@pierre/ecs": "file:../Entity-Cornponent-System-Engine"
+    "@pierre/ecs": "file:../Entity-Cornponent-System-Engine",
+    "three": "^0.187.0"
   },
   "devDependencies": {
     "@antfu/eslint-config": "^8.0.0",
@@ -28,7 +29,6 @@
     "eslint": "^10.13.0",
     "jiti": "^2.7.0",
     "jsdom": "^30.1.3",
-    "three": "^0.187.0",
     "typescript": "~6.0.3",
     "vite": "^8.3.4",
     "vitest": "^5.0.5"

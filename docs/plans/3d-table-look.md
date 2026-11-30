@@ -1,6 +1,6 @@
 # B8 Move the table to 3D (D1)
 
-Status: B8.1–B8.2 done. Next: B8.3.
+Status: B8.1–B8.3 done. Next: B8.4.
 
 ## Goal
 
@@ -51,7 +51,7 @@ New runtime dependency, approved by this plan: `three` (already installed as 0.1
   - Tests for AC8, and for AC2's geometry: the spot behind a die's top-face centre maps within `HIT_RADIUS` at mid-height and outside it at felt height.
   - Visible after: nothing: pure math, used from B8.3.
   - Needs you: nothing.
-- [ ] **B8.3 The 3D table replaces the flat one.**
+- [x] **B8.3 The 3D table replaces the flat one.**
   - `pieces.ts`, `felt.ts`, `scene.ts` as in Design; rewrite `view.ts` as the three.js `TableView` (same role: `draw`, pointer to felt, resize); update `main.ts` pointer handlers to pass a `FeltAt`; move `three` to `dependencies`; raise the chunk warning limit.
   - `Table.pressAt` / `pressAlong` take a `FeltAt`; update `table.test.ts`; add the sound-event test (AC7) and the die-top press test (AC2).
   - Browser check (headless, real mouse): AC1 against `/compare.html`, AC2 and AC3 by click and drag, AC8 at the three sizes, AC9. Use `?money=5000` for dice. Run `npm audit`.

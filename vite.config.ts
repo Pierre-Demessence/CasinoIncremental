@@ -11,6 +11,10 @@ export default defineConfig({
       transformIndexHtml: (html: string) => html.replaceAll('%APP_NAME%', () => brand.name),
     },
   ],
+  build: {
+    // three.js alone is about 600 kB and the first frame needs it, so splitting it out would not help.
+    chunkSizeWarningLimit: 700,
+  },
   resolve: {
     // Resolves the `@/*` alias from tsconfig.json `paths`, the single source of truth.
     tsconfigPaths: true,

@@ -2,9 +2,9 @@ import { AssetLoader } from '@pierre/ecs/modules/asset-loader';
 import { makeSeededRng } from '@pierre/ecs/modules/rng';
 import { AnimationFrameTickSource } from '@pierre/ecs/modules/tick';
 
-import type { Point } from '@/anim/dice-roll';
+import type { FeltAt } from '@/table/camera';
 
-import { buy, diceCount, newEconomy } from '@/game/economy';
+import { buy, newEconomy } from '@/game/economy';
 import { RateMeter } from '@/game/rate-meter';
 import { Sounds } from '@/sound';
 import { loadAssets } from '@/table/assets';
@@ -49,29 +49,29 @@ async function start(app: HTMLElement): Promise<void> {
   }, rand);
   table.sync();
 
-  const view = new TableView(canvas);
+  const view = new TableView(canvas, assets);
   const panel = new Panel(side, eco, (id) => {
     if (buy(eco, id))
       table.sync();
   });
 
   // Pressing and sweeping across the felt flips every coin the pointer passes over.
-  let lastPoint: Point | null = null;
+  let last: FeltAt | null = null;
   canvas.addEventListener('pointerdown', (event) => {
     void audio.resume();
     canvas.setPointerCapture(event.pointerId);
-    lastPoint = view.toWorld(event);
-    table.pressAt(lastPoint);
+    last = view.feltAt(event);
+    table.pressAt(last);
   });
   canvas.addEventListener('pointermove', (event) => {
-    if (!lastPoint)
+    if (!last)
       return;
-    const point = view.toWorld(event);
-    table.pressAlong(lastPoint, point);
-    lastPoint = point;
+    const at = view.feltAt(event);
+    table.pressAlong(last, at);
+    last = at;
   });
   const release = (): void => {
-    lastPoint = null;
+    last = null;
   };
   canvas.addEventListener('pointerup', release);
   canvas.addEventListener('pointercancel', release);
@@ -79,7 +79,7 @@ async function start(app: HTMLElement): Promise<void> {
   const ticks = new AnimationFrameTickSource();
   ticks.subscribe(({ deltaMs }) => {
     table.update(Math.min(deltaMs ?? 0, MAX_STEP_MS));
-    view.draw(table, assets, diceCount(eco) > 0);
+    view.draw(table);
     panel.update(meter.perSecond(performance.now()));
   });
   ticks.start();

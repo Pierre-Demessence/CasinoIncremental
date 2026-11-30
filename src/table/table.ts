@@ -9,10 +9,12 @@ import { PositionDef, RotationDef, ScaleDef } from '@pierre/ecs/modules/transfor
 
 import type { Point } from '@/anim/dice-roll';
 import type { Economy } from '@/game/economy';
+import type { FeltAt } from '@/table/camera';
 import type { Body, Coin, Die } from '@/table/components';
 
 import { COIN_LAND_AT, planCoinFlip, sampleCoinFlip } from '@/anim/coin-flip';
 import { DIE_CONTACTS, pickTarget, planDiceRoll, sampleDiceRoll } from '@/anim/dice-roll';
+import { COIN_THICKNESS, DIE_EDGE } from '@/anim/pose3d';
 import {
   coinCount,
   coinValue,
@@ -102,19 +104,25 @@ export class Table {
     }
   }
 
-  /** Flips the coin or rolls the die under `p`; returns whether one started. */
-  pressAt(p: Point): boolean {
+  /**
+   * Flips the coin or rolls the die under the pointer; returns whether one
+   * started. Each piece is tested at its own mid-height, so the hit area sits
+   * where the piece is drawn.
+   */
+  pressAt(at: FeltAt): boolean {
+    const coinPoint = at(COIN_THICKNESS / 2);
     for (const id of this.coins) {
       const coin = this.coin(id);
-      if (!coin.flip && Math.hypot(coin.home.x - p.x, coin.home.y - p.y) <= HIT_RADIUS) {
+      if (!coin.flip && Math.hypot(coin.home.x - coinPoint.x, coin.home.y - coinPoint.y) <= HIT_RADIUS) {
         this.startFlip(coin);
         return true;
       }
     }
+    const diePoint = at(DIE_EDGE / 2);
     for (const id of this.dice) {
       const die = this.die(id);
       const body = this.body(id);
-      if (!die.roll && Math.hypot(body.x - p.x, body.y - p.y) <= HIT_RADIUS) {
+      if (!die.roll && Math.hypot(body.x - diePoint.x, body.y - diePoint.y) <= HIT_RADIUS) {
         this.startRoll(id);
         return true;
       }
@@ -124,13 +132,20 @@ export class Table {
 
   /**
    * Presses every piece along the segment the pointer swept since its last
-   * event, so a fast flick doesn't skip the coins between two samples.
+   * event, so a fast flick doesn't skip the coins between two samples. Both
+   * ends are interpolated per height, which is exact for an orthographic camera.
    */
-  pressAlong(from: Point, to: Point): void {
-    const steps = Math.max(1, Math.ceil(Math.hypot(to.x - from.x, to.y - from.y) / SWEEP_STEP));
+  pressAlong(from: FeltAt, to: FeltAt): void {
+    const a = from(0);
+    const b = to(0);
+    const steps = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / SWEEP_STEP));
     for (let i = 1; i <= steps; i++) {
       const t = i / steps;
-      this.pressAt({ x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t });
+      this.pressAt((height) => {
+        const p = from(height);
+        const q = to(height);
+        return { x: p.x + (q.x - p.x) * t, y: p.y + (q.y - p.y) * t };
+      });
     }
   }
 
