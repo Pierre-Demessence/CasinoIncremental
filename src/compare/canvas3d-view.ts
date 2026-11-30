@@ -1,24 +1,13 @@
-import type { Camera3D, CameraPose, ScreenPoint } from '@pierre/ecs/modules/camera-3d';
 import type { Vec3 } from '@pierre/ecs/modules/math';
 
 import { makeCamera3D, worldToScreen } from '@pierre/ecs/modules/camera-3d';
 import { quatLookRotation, quatRotate, vec3Add, vec3AddScaled, vec3Dot, vec3Negate } from '@pierre/ecs/modules/math';
 
 import type { Pose3D } from '@/compare/pose3d';
-import type { Cycle, PanelView, PieceArt } from '@/compare/scene';
+import type { Layout, PanelView, PieceArt, Poses3D } from '@/compare/scene';
 
-import { COIN_RADIUS, COIN_THICKNESS, coinPose3D, DIE_EDGE, DIE_FACE_NORMALS, diePose3D, UP } from '@/compare/pose3d';
-import {
-  CAMERA_DISTANCE,
-  CAMERA_TARGET,
-  COIN_HOME,
-  comparePalette,
-  fitCanvas,
-  TABLE,
-  TOWARD_LIGHT,
-  towardCamera,
-  VIEW_H,
-} from '@/compare/scene';
+import { COIN_RADIUS, COIN_THICKNESS, DIE_EDGE, DIE_FACE_NORMALS, UP } from '@/compare/pose3d';
+import { CAMERA_DISTANCE, comparePalette, drawTable, fitCanvas, TOWARD_LIGHT, towardCamera } from '@/compare/scene';
 import { palette } from '@/table/palette';
 
 const X: Vec3 = { x: 1, y: 0, z: 0 };
@@ -41,64 +30,101 @@ const AMBIENT = 0.6;
 const RIM_SLICES = 8;
 const COIN_RIM_POINTS = 24;
 
+/** An orthographic camera is a linear map, so a world point lands at `origin + x·ex + y·ey + z·ez` device pixels. */
+interface Projection {
+  ex: { x: number; y: number };
+  ey: { x: number; y: number };
+  ez: { x: number; y: number };
+  origin: { x: number; y: number };
+}
+
 /**
  * Look B: dice and coins as real 3D shapes, projected by hand onto the game's
  * Canvas2D. The camera is orthographic, so every flat face lands on screen as
  * a parallelogram and the Kenney images are drawn with a plain affine transform.
  */
 export class Canvas3DView implements PanelView {
+  readonly canvas: HTMLCanvasElement;
   private readonly art: PieceArt;
-  private cam: Camera3D;
   private readonly ctx: CanvasRenderingContext2D;
-  private dpr = 1;
-  private readonly pose: CameraPose;
+  private readonly layout: Layout;
+  private readonly observer: ResizeObserver;
+  private proj: Projection = { ex: { x: 0, y: 0 }, ey: { x: 0, y: 0 }, ez: { x: 0, y: 0 }, origin: { x: 0, y: 0 } };
+  private readonly tableArt: HTMLCanvasElement;
   private readonly toCamera: Vec3;
 
-  constructor(canvas: HTMLCanvasElement, art: PieceArt, elevationDeg: number) {
+  constructor(canvas: HTMLCanvasElement, art: PieceArt, layout: Layout, elevationDeg: number) {
+    this.canvas = canvas;
     this.art = art;
+    this.layout = layout;
+    this.tableArt = drawTable(layout);
     this.ctx = canvas.getContext('2d')!;
     this.toCamera = towardCamera(elevationDeg);
-    this.pose = {
-      position: vec3AddScaled(CAMERA_TARGET, this.toCamera, CAMERA_DISTANCE),
-      rotation: quatLookRotation(vec3Negate(this.toCamera), UP),
-    };
-    this.cam = this.makeCamera(1, 1);
-    fitCanvas(canvas, (w, h, dpr) => {
-      this.dpr = dpr;
-      this.cam = this.makeCamera(w, h);
+    this.observer = fitCanvas(canvas, (w, h, dpr) => {
+      this.proj = this.makeProjection(w, h, dpr);
     });
   }
 
-  private makeCamera(w: number, h: number): Camera3D {
-    return makeCamera3D({ far: CAMERA_DISTANCE * 3, near: 1, orthoSize: VIEW_H / 2, projection: 'orthographic', viewportH: h, viewportW: w });
+  dispose(): void {
+    this.observer.disconnect();
   }
 
-  draw(cycle: Cycle, elapsedMs: number): void {
+  /** Measures the camera's linear map once per resize, from the engine's own projection. */
+  private makeProjection(w: number, h: number, dpr: number): Projection {
+    const target = this.layout.cameraTarget;
+    const pose = {
+      position: vec3AddScaled(target, this.toCamera, CAMERA_DISTANCE),
+      rotation: quatLookRotation(vec3Negate(this.toCamera), UP),
+    };
+    const cam = makeCamera3D({ far: CAMERA_DISTANCE * 3, near: 1, orthoSize: this.layout.view.h / 2, projection: 'orthographic', viewportH: h, viewportW: w });
+    const at = (p: Vec3): { x: number; y: number } => {
+      const s = worldToScreen(p, cam, pose)!;
+      return { x: s.x * dpr, y: s.y * dpr };
+    };
+    const o = at(target);
+    const axis = (d: Vec3): { x: number; y: number } => {
+      const p = at(vec3Add(target, d));
+      return { x: p.x - o.x, y: p.y - o.y };
+    };
+    const ex = axis(X);
+    const ey = axis(UP);
+    const ez = axis(Z);
+    return { ex, ey, ez, origin: { x: o.x - target.x * ex.x - target.y * ey.x - target.z * ez.x, y: o.y - target.x * ex.y - target.y * ey.y - target.z * ez.y } };
+  }
+
+  draw(_state: unknown, poses: Poses3D): void {
     const { ctx } = this;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.fillStyle = palette.woodDark;
     ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
     ctx.imageSmoothingQuality = 'high';
 
-    const origin = { x: TABLE.x, y: 0, z: TABLE.y };
-    this.affine(origin, vec3AddScaled(origin, X, TABLE.w), vec3AddScaled(origin, Z, TABLE.h), this.art.table.width, this.art.table.height);
-    ctx.drawImage(this.art.table, 0, 0);
+    const { table } = this.layout;
+    const origin = { x: table.x, y: 0, z: table.y };
+    this.affine(origin, vec3AddScaled(origin, X, table.w), vec3AddScaled(origin, Z, table.h), this.tableArt.width, this.tableArt.height);
+    ctx.drawImage(this.tableArt, 0, 0);
 
-    const coin = coinPose3D(cycle.flip, elapsedMs, COIN_HOME);
-    const die = diePose3D(cycle.roll, elapsedMs);
-    this.drawShadow(dieCorners(die), die.position.y);
-    this.drawShadow(coinRim(coin), coin.position.y);
+    for (const die of poses.dice)
+      this.drawShadow(dieCorners(die), die.position.y);
+    for (const coin of poses.coins)
+      this.drawShadow(coinRim(coin), coin.position.y);
 
+    // Painter's order: the farthest piece first.
     const pieces = [
-      { depth: this.project(coin.position).depth, draw: () => this.drawCoin(coin) },
-      { depth: this.project(die.position).depth, draw: () => this.drawDie(die) },
+      ...poses.coins.map(pose => ({ coin: true, depth: -vec3Dot(pose.position, this.toCamera), pose })),
+      ...poses.dice.map(pose => ({ coin: false, depth: -vec3Dot(pose.position, this.toCamera), pose })),
     ].sort((a, b) => b.depth - a.depth);
-    for (const piece of pieces)
-      piece.draw();
+    for (const piece of pieces) {
+      if (piece.coin)
+        this.drawCoin(piece.pose);
+      else
+        this.drawDie(piece.pose);
+    }
   }
 
-  private project(p: Vec3): ScreenPoint {
-    return worldToScreen(p, this.cam, this.pose)!;
+  private project(p: Vec3): { x: number; y: number } {
+    const { ex, ey, ez, origin } = this.proj;
+    return { x: origin.x + p.x * ex.x + p.y * ey.x + p.z * ez.x, y: origin.y + p.x * ex.y + p.y * ey.y + p.z * ez.y };
   }
 
   /** Maps an image of `w × h` pixels onto the 3D parallelogram `p0`, `p0 → pu`, `p0 → pv`. */
@@ -106,8 +132,7 @@ export class Canvas3DView implements PanelView {
     const a = this.project(p0);
     const u = this.project(pu);
     const v = this.project(pv);
-    const d = this.dpr;
-    this.ctx.setTransform(d * (u.x - a.x) / w, d * (u.y - a.y) / w, d * (v.x - a.x) / h, d * (v.y - a.y) / h, d * a.x, d * a.y);
+    this.ctx.setTransform((u.x - a.x) / w, (u.y - a.y) / w, (v.x - a.x) / h, (v.y - a.y) / h, a.x, a.y);
   }
 
   /** Casts the points along the light onto the felt and fills their outline. */

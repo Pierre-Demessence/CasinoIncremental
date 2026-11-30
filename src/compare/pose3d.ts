@@ -81,6 +81,8 @@ function dieBottom(rotation: Quat): number {
   return axes.reduce((sum, axis) => sum + Math.abs(quatRotate(rotation, axis).y), 0) * DIE_EDGE / 2;
 }
 
+const SETTLE_AT = DIE_CONTACTS.at(-1)!;
+
 /**
  * The die's 3D pose during a planned roll. It follows the flat roll's path,
  * hops and timing, tumbles forward along its path, and lies flat on the
@@ -89,35 +91,51 @@ function dieBottom(rotation: Quat): number {
 export function diePose3D(roll: DiceRoll, elapsedMs: number): Pose3D {
   const flat = sampleDiceRoll(roll, elapsedMs);
   const t = clamp01(elapsedMs / roll.durationMs);
-  const settleAt = DIE_CONTACTS.at(-1)!;
-  const tumbleLeft = 1 - easeOutCubic(Math.min(1, t / settleAt));
-
-  // The flat plan spins the die several times in the plane; with a real tumble, the shortest turn is enough.
-  const startYaw = roll.endAngle + roll.spin;
-  const yawLeft = wrapAngle(startYaw - roll.endAngle);
-  const angle2d = roll.endAngle + yawLeft * (1 - easeOutCubic(t));
+  const plan = tumblePlan(roll);
+  const tumbleLeft = 1 - easeOutCubic(Math.min(1, t / SETTLE_AT));
+  const angle2d = roll.endAngle + plan.yawLeft * (1 - easeOutCubic(t));
   const settled = quatMul(yaw(angle2d), faceUp(roll.outcome));
-
-  // At t = 0 the tumble must turn the settled pose back into the resting start pose.
-  const start = quatMul(yaw(startYaw), faceUp(roll.startFace));
-  const startSettled = quatMul(yaw(startYaw), faceUp(roll.outcome));
-  const undo = toAxisAngle(quatMul(start, { w: startSettled.w, x: -startSettled.x, y: -startSettled.y, z: -startSettled.z }));
-
-  const dir = { x: roll.to.x - roll.from.x, y: 0, z: roll.to.y - roll.from.y };
-  const dist = vec3Length(dir);
-  const rollAxis = dist > 1e-6 ? vec3Normalize(vec3Cross(UP, dir)) : X_AXIS;
-  // Rolling without slipping covers four edges per turn; the hops add one more.
-  const turns = 1 + Math.round(dist / (4 * DIE_EDGE));
-
   const tumble = quatMul(
-    quatFromAxisAngle(rollAxis, Math.PI * 2 * turns * tumbleLeft),
-    quatFromAxisAngle(undo.axis, undo.angle * tumbleLeft),
+    quatFromAxisAngle(plan.rollAxis, Math.PI * 2 * plan.turns * tumbleLeft),
+    quatFromAxisAngle(plan.undo.axis, plan.undo.angle * tumbleLeft),
   );
   const rotation = quatMul(tumble, settled);
   return {
     position: { x: flat.x, y: flat.lift + dieBottom(rotation), z: flat.y },
     rotation,
   };
+}
+
+interface TumblePlan {
+  rollAxis: Vec3;
+  turns: number;
+  /** The turn that brings the settled pose back to the resting start pose. */
+  undo: { angle: number; axis: Vec3 };
+  yawLeft: number;
+}
+
+/** What a roll's tumble needs, worked out once per roll instead of once per frame. */
+const tumblePlans = new WeakMap<DiceRoll, TumblePlan>();
+
+function tumblePlan(roll: DiceRoll): TumblePlan {
+  const cached = tumblePlans.get(roll);
+  if (cached)
+    return cached;
+  // The flat plan spins the die several times in the plane; with a real tumble, the shortest turn is enough.
+  const startYaw = roll.endAngle + roll.spin;
+  const start = quatMul(yaw(startYaw), faceUp(roll.startFace));
+  const startSettled = quatMul(yaw(startYaw), faceUp(roll.outcome));
+  const dir = { x: roll.to.x - roll.from.x, y: 0, z: roll.to.y - roll.from.y };
+  const dist = vec3Length(dir);
+  const plan: TumblePlan = {
+    rollAxis: dist > 1e-6 ? vec3Normalize(vec3Cross(UP, dir)) : X_AXIS,
+    // Rolling without slipping covers four edges per turn; the hops add one more.
+    turns: 1 + Math.round(dist / (4 * DIE_EDGE)),
+    undo: toAxisAngle(quatMul(start, { w: startSettled.w, x: -startSettled.x, y: -startSettled.y, z: -startSettled.z })),
+    yawLeft: wrapAngle(startYaw - roll.endAngle),
+  };
+  tumblePlans.set(roll, plan);
+  return plan;
 }
 
 const coinBase = (face: CoinFace): Quat => face === 'heads' ? QUAT_IDENTITY : quatFromAxisAngle(X_AXIS, Math.PI);

@@ -5,74 +5,96 @@ import { EcsWorld } from '@pierre/ecs';
 import { Canvas2DRenderer, RenderableDef, RenderOrderDef } from '@pierre/ecs/modules/render-canvas2d';
 import { PositionDef, RotationDef, ScaleDef } from '@pierre/ecs/modules/transform';
 
-import type { Cycle, PanelView, PieceArt } from '@/compare/scene';
+import type { Layout, PanelView, TableState } from '@/compare/scene';
 import type { GameAssets } from '@/table/assets';
 
 import { sampleCoinFlip } from '@/anim/coin-flip';
 import { sampleDiceRoll } from '@/anim/dice-roll';
-import { COIN_HOME, fitCanvas, TABLE, VIEW_H, VIEW_W } from '@/compare/scene';
+import { drawTable, fitCanvas } from '@/compare/scene';
 import { COIN_ATLAS, DICE_ATLAS, dieFrame } from '@/table/assets';
 import { palette } from '@/table/palette';
 
 /** Mirrors `PERSPECTIVE` in src/table/table.ts. */
 const PERSPECTIVE = 450;
 
+interface Body {
+  x: number;
+  y: number;
+  z: number;
+}
+
 /** Today's look: the same sprites, scaling and shadows as src/table/table.ts and view.ts. */
 export class FlatView implements PanelView {
-  private readonly art: PieceArt;
+  readonly canvas: HTMLCanvasElement;
   private readonly assets: GameAssets;
-  private readonly coin: EntityId;
+  private readonly coins: EntityId[];
   private readonly ctx: CanvasRenderingContext2D;
-  private readonly die: EntityId;
+  private readonly dice: EntityId[];
+  private readonly layout: Layout;
+  private readonly observer: ResizeObserver;
   private readonly renderer = new Canvas2DRenderer();
   private scale = 1;
+  private readonly tableArt: HTMLCanvasElement;
   private readonly world = new EcsWorld();
 
-  constructor(canvas: HTMLCanvasElement, assets: GameAssets, art: PieceArt) {
+  constructor(canvas: HTMLCanvasElement, assets: GameAssets, layout: Layout) {
+    this.canvas = canvas;
     this.assets = assets;
-    this.art = art;
+    this.layout = layout;
+    this.tableArt = drawTable(layout);
     this.ctx = canvas.getContext('2d')!;
     const defs: AnyComponentDef[] = [PositionDef, RenderableDef, RenderOrderDef, RotationDef, ScaleDef];
     for (const def of defs)
       this.world.registerComponent(def);
-    this.coin = this.world.createEntity();
-    this.die = this.world.createEntity();
-    fitCanvas(canvas, (w, _h, dpr) => {
-      this.scale = w / VIEW_W * dpr;
+    this.coins = layout.coinHomes.map(() => this.world.createEntity());
+    this.dice = layout.diceStarts.map(() => this.world.createEntity());
+    this.observer = fitCanvas(canvas, (w, _h, dpr) => {
+      this.scale = w / layout.view.w * dpr;
     });
   }
 
-  draw(cycle: Cycle, elapsedMs: number): void {
-    const { ctx } = this;
-    const offsetY = (VIEW_H - TABLE.h) / 2;
-    ctx.setTransform(this.scale, 0, 0, this.scale, 0, offsetY * this.scale);
+  dispose(): void {
+    this.observer.disconnect();
+  }
+
+  draw(state: TableState): void {
+    const { ctx, layout } = this;
+    const { table, view } = layout;
+    const s = this.scale;
+    ctx.setTransform(s, 0, 0, s, (view.w / 2 - table.x - table.w / 2) * s, (view.h / 2 - table.y - table.h / 2) * s);
     ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(this.art.table, TABLE.x, TABLE.y, TABLE.w, TABLE.h);
+    ctx.drawImage(this.tableArt, table.x, table.y, table.w, table.h);
 
-    const flip = sampleCoinFlip(cycle.flip, elapsedMs);
-    const coinFace = elapsedMs >= cycle.flip.durationMs ? cycle.flip.outcome : flip.face;
-    const coin = { x: COIN_HOME.x + flip.offsetX, y: COIN_HOME.y, z: flip.lift };
-    const roll = sampleDiceRoll(cycle.roll, elapsedMs);
-    const die = { x: roll.x, y: roll.y, z: roll.lift };
-
-    this.drawShadow(coin, 30);
-    this.drawShadow(die, 36);
-
-    const set = (id: EntityId, body: typeof coin, frame: { atlas: string; frame: string }, angle: number, squash: number): void => {
-      const grow = 1 + body.z / PERSPECTIVE;
-      this.world.getStore(PositionDef).set(id, { x: body.x, y: body.y - body.z });
-      this.world.getStore(RotationDef).set(id, { angle });
-      this.world.getStore(ScaleDef).set(id, { x: grow, y: grow * squash });
-      this.world.getStore(RenderableDef).set(id, { ...frame, kind: 'sprite' });
-      this.world.getStore(RenderOrderDef).set(id, { value: body.y + (body.z > 0 ? 10_000 : 0) });
-    };
-    set(this.coin, coin, { atlas: COIN_ATLAS, frame: coinFace }, 0, elapsedMs >= cycle.flip.durationMs ? 1 : flip.squash);
-    set(this.die, die, { atlas: DICE_ATLAS, frame: dieFrame(roll.face) }, roll.angle, 1);
+    const bodies: { body: Body; radius: number }[] = [];
+    state.coins.forEach((play, i) => {
+      const elapsed = state.nowMs - play.startMs;
+      const pose = sampleCoinFlip(play.flip, elapsed);
+      const body = { x: play.home.x + pose.offsetX, y: play.home.y, z: pose.lift };
+      this.set(this.coins[i]!, body, { atlas: COIN_ATLAS, frame: pose.face }, 0, pose.squash);
+      bodies.push({ body, radius: 30 });
+    });
+    state.dice.forEach((play, i) => {
+      const pose = sampleDiceRoll(play.roll, state.nowMs - play.startMs);
+      const body = { x: pose.x, y: pose.y, z: pose.lift };
+      this.set(this.dice[i]!, body, { atlas: DICE_ATLAS, frame: dieFrame(pose.face) }, pose.angle, 1);
+      bodies.push({ body, radius: 36 });
+    });
+    for (const { body, radius } of bodies)
+      this.drawShadow(body, radius);
     this.renderer.render({ atlases: this.assets.atlases, ctx2d: ctx, world: this.world });
   }
 
+  private set(id: EntityId, body: Body, frame: { atlas: string; frame: string }, angle: number, squash: number): void {
+    const grow = 1 + body.z / PERSPECTIVE;
+    this.world.getStore(PositionDef).set(id, { x: body.x, y: body.y - body.z });
+    this.world.getStore(RotationDef).set(id, { angle });
+    this.world.getStore(ScaleDef).set(id, { x: grow, y: grow * squash });
+    this.world.getStore(RenderableDef).set(id, { ...frame, kind: 'sprite' });
+    this.world.getStore(RenderOrderDef).set(id, { value: body.y + (body.z > 0 ? 10_000 : 0) });
+  }
+
   /** Same formula as `TableView.drawShadows`. */
-  private drawShadow(body: { x: number; y: number; z: number }, radius: number): void {
+  private drawShadow(body: Body, radius: number): void {
     const { ctx } = this;
     const r = radius * (1 - body.z / 500);
     ctx.fillStyle = palette.shadow;
