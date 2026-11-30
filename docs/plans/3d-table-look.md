@@ -1,6 +1,6 @@
 # B8 Move the table to 3D (D1)
 
-Status: not started. Next: B8.1.
+Status: B8.1 done. Next: B8.2.
 
 ## Goal
 
@@ -40,7 +40,7 @@ New runtime dependency, approved by this plan: `three` (already installed as 0.1
 
 ## Checklist
 
-- [ ] **B8.1 Poses move into the game, with rest poses.**
+- [x] **B8.1 Poses move into the game, with rest poses.**
   - `git mv src/compare/pose3d.ts` and its test to `src/anim/`; update every importer (the comparison page still builds until B8.6); the header comment describes the game's 3D world, not the comparison page.
   - Add `coinRestPose(face, home)` and `dieRestPose(face, angle, at)`. Tests: a rest die shows its face on top (`topFace`) and sits at `DIE_EDGE / 2`; a rest coin equals the end pose of a flip (same position, same rotation up to sign).
   - Check: `npm test`, `npm run lint`, `npm run build`.

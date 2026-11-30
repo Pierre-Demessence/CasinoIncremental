@@ -6,12 +6,12 @@ import { randomFloat, randomInt } from '@pierre/ecs/modules/rng';
 
 import type { CoinFlip } from '@/anim/coin-flip';
 import type { DiceRoll, Point, Rect } from '@/anim/dice-roll';
-import type { Pose3D } from '@/compare/pose3d';
+import type { Pose3D } from '@/anim/pose3d';
 import type { GameAssets } from '@/table/assets';
 
 import { planCoinFlip } from '@/anim/coin-flip';
 import { pickTarget, planDiceRoll } from '@/anim/dice-roll';
-import { coinPose3D, diePose3D } from '@/compare/pose3d';
+import { coinPose3D, diePose3D } from '@/anim/pose3d';
 import { COIN_ATLAS, DICE_ATLAS, dieFrame } from '@/table/assets';
 import { COIN_ZONE, coinSlot, DICE_ZONE, MAX_COINS, RIM, WORLD_H, WORLD_W } from '@/table/layout';
 import { palette } from '@/table/palette';

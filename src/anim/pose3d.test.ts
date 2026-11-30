@@ -8,7 +8,7 @@ import type { CoinFace } from '@/anim/coin-flip';
 
 import { planCoinFlip } from '@/anim/coin-flip';
 import { planDiceRoll } from '@/anim/dice-roll';
-import { coinPose3D, DIE_EDGE, diePose3D, topFace, UP } from '@/compare/pose3d';
+import { COIN_THICKNESS, coinPose3D, coinRestPose, DIE_EDGE, diePose3D, dieRestPose, topFace, UP } from '@/anim/pose3d';
 
 const bounds = { h: 300, w: 300, x: 0, y: 0 };
 
@@ -91,4 +91,41 @@ describe('coinPose3D', () => {
       prev = next;
     }
   });
+});
+
+describe('dieRestPose', () => {
+  it('shows its face on top and sits on the felt', () => {
+    for (let face = 1; face <= 6; face++) {
+      const pose = dieRestPose(face, 0.7, { x: 40, y: 90 });
+      expect(topFace(pose.rotation)).toBe(face);
+      expect(pose.position).toEqual({ x: 40, y: DIE_EDGE / 2, z: 90 });
+    }
+  });
+
+  it('equals the end pose of a roll', () => {
+    const plan = roll(3, 5, 21);
+    const end = diePose3D(plan, plan.durationMs);
+    const rest = dieRestPose(5, plan.endAngle, plan.to);
+    expect(rest.position.x).toBeCloseTo(end.position.x);
+    expect(rest.position.y).toBeCloseTo(end.position.y);
+    expect(rest.position.z).toBeCloseTo(end.position.z);
+    expect(turnBetween(rest.rotation, end.rotation)).toBeCloseTo(0);
+  });
+});
+
+describe('coinRestPose', () => {
+  it.each<[CoinFace, CoinFace]>([['heads', 'heads'], ['heads', 'tails'], ['tails', 'heads'], ['tails', 'tails']])(
+    'equals the end pose of a flip from %s to %s',
+    (from, outcome) => {
+      const home = { x: 120, y: 80 };
+      const flip = planCoinFlip(from, outcome, makeSeededRng(5));
+      const end = coinPose3D(flip, flip.durationMs, home);
+      const rest = coinRestPose(outcome, home);
+      expect(rest.position.x).toBeCloseTo(end.position.x);
+      expect(rest.position.y).toBeCloseTo(end.position.y);
+      expect(rest.position.y).toBeCloseTo(COIN_THICKNESS / 2);
+      expect(rest.position.z).toBeCloseTo(end.position.z);
+      expect(turnBetween(rest.rotation, end.rotation)).toBeCloseTo(0);
+    },
+  );
 });

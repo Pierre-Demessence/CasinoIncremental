@@ -3,10 +3,10 @@ import type { Vec3 } from '@pierre/ecs/modules/math';
 import { makeCamera3D, worldToScreen } from '@pierre/ecs/modules/camera-3d';
 import { quatLookRotation, quatRotate, vec3Add, vec3AddScaled, vec3Dot, vec3Negate } from '@pierre/ecs/modules/math';
 
-import type { Pose3D } from '@/compare/pose3d';
+import type { Pose3D } from '@/anim/pose3d';
 import type { Layout, PanelView, PieceArt, Poses3D } from '@/compare/scene';
 
-import { COIN_RADIUS, COIN_THICKNESS, DIE_EDGE, DIE_FACE_NORMALS, UP } from '@/compare/pose3d';
+import { COIN_RADIUS, COIN_THICKNESS, DIE_EDGE, DIE_FACE_NORMALS, UP } from '@/anim/pose3d';
 import { CAMERA_DISTANCE, comparePalette, drawTable, fitCanvas, TOWARD_LIGHT, towardCamera } from '@/compare/scene';
 import { palette } from '@/table/palette';
 

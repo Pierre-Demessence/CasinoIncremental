@@ -27,10 +27,10 @@ import {
   WebGLRenderer,
 } from 'three';
 
-import type { Pose3D } from '@/compare/pose3d';
+import type { Pose3D } from '@/anim/pose3d';
 import type { Layout, PanelView, PieceArt, Poses3D } from '@/compare/scene';
 
-import { COIN_RADIUS, COIN_THICKNESS, DIE_EDGE } from '@/compare/pose3d';
+import { COIN_RADIUS, COIN_THICKNESS, DIE_EDGE } from '@/anim/pose3d';
 import { CAMERA_DISTANCE, comparePalette, drawTable, fitCanvas, TOWARD_LIGHT, towardCamera } from '@/compare/scene';
 import { palette } from '@/table/palette';
 

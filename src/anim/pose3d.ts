@@ -10,9 +10,9 @@ import { COIN_LAND_AT, sampleCoinFlip } from '@/anim/coin-flip';
 import { DIE_CONTACTS, sampleDiceRoll } from '@/anim/dice-roll';
 
 /*
- * 3D world of the comparison page: X is the table's x, Y is the height above
- * the felt, Z is the table's y (towards the player). Seen from straight above,
- * it matches the flat 2D table exactly.
+ * The game's 3D world: X is the table's x, Y is the height above the felt, Z
+ * is the table's y (towards the player). Seen from straight above, it matches
+ * the table's 2D layout exactly.
  */
 
 export const DIE_EDGE = 58;
@@ -79,6 +79,14 @@ const wrapAngle = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
 function dieBottom(rotation: Quat): number {
   const axes = [X_AXIS, UP, { x: 0, y: 0, z: 1 }];
   return axes.reduce((sum, axis) => sum + Math.abs(quatRotate(rotation, axis).y), 0) * DIE_EDGE / 2;
+}
+
+/** A die lying flat at `at` with `face` up, turned by the flat table's `angle`; the end pose of a roll. */
+export function dieRestPose(face: number, angle: number, at: { x: number; y: number }): Pose3D {
+  return {
+    position: { x: at.x, y: DIE_EDGE / 2, z: at.y },
+    rotation: quatMul(yaw(angle), faceUp(face)),
+  };
 }
 
 const SETTLE_AT = DIE_CONTACTS.at(-1)!;
@@ -154,5 +162,13 @@ export function coinPose3D(flip: CoinFlip, elapsedMs: number, home: { x: number;
   return {
     position: { x: home.x + flat.offsetX, y: flat.lift + bottom, z: home.y },
     rotation,
+  };
+}
+
+/** A coin lying flat at `home` with `face` up; the end pose of a flip. */
+export function coinRestPose(face: CoinFace, home: { x: number; y: number }): Pose3D {
+  return {
+    position: { x: home.x, y: COIN_THICKNESS / 2, z: home.y },
+    rotation: coinBase(face),
   };
 }
