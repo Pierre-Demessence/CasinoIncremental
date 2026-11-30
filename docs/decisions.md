@@ -8,13 +8,24 @@ decision, why, and the rejected alternatives someone would plausibly propose
 again. Replace an entry when a decision is reversed; prune it once the code
 makes it self-evident.
 
-## D1 2D table drawn on a canvas, not 3D
+## D1 3D table drawn with three.js
 
-The table is 2D, seen from above with fake height (sprites rise and grow, a
-shadow stays on the felt). 2D reads clearly when many coins and dice move at
-once, stays cheap with hundreds of pieces, and has plenty of ready-made art
-(Kenney packs). Rejected: three.js with a physics engine; real tumbling looks
-richer, but it is harder to read, heavier to run and harder to make pretty.
+The table is 3D, drawn with three.js: a fixed orthographic camera tilted 60°
+from the table's front edge, toon lighting, the Kenney art as textures, and
+each kind of piece drawn as one instanced mesh. Measured on a throwaway
+comparison page, it drew 20,000 moving pieces in about 3 ms per frame, where
+flat 2D sprites took about 120 ms. It also gives real shadows and room for
+shapes flat sprites fake badly (a roulette wheel, chip stacks, bending
+cards). The orthographic camera keeps every piece the same size anywhere on
+the table, and 60° keeps the flat layout readable.
+
+Rejected:
+
+- Flat 2D sprites with fake height: slower at scale, and no real shading.
+- 3D shapes projected by hand onto Canvas2D: the slowest past about 1,000 pieces, and limited to simple shapes.
+- A physics engine: see D2.
+- An isometric diamond view: reads like a strategy game, not a casino table.
+- 30° or 45° tilts: they flatten the felt and make pieces overlap more.
 
 ## D2 Results are decided before the animation
 
