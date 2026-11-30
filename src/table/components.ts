@@ -3,7 +3,7 @@ import type { ComponentDef } from '@pierre/ecs';
 import type { CoinFace, CoinFlip } from '@/anim/coin-flip';
 import type { DiceRoll, Point } from '@/anim/dice-roll';
 
-/** Ground position plus height above the felt; sprites draw at `y - z`, shadows at `y`. */
+/** Felt position (`x`, `y`) plus height `z` above the felt. */
 export interface Body {
   x: number;
   y: number;
@@ -32,10 +32,6 @@ export interface Popup {
   text: string;
 }
 
-export interface Shadow {
-  radius: number;
-}
-
 /**
  * The table is rebuilt from the economy on every load and never saved through
  * the world, so these components only need a plain copy to satisfy the
@@ -53,4 +49,3 @@ export const BodyDef = objectComponent<Body>('body');
 export const CoinDef = objectComponent<Coin>('coin');
 export const DieDef = objectComponent<Die>('die');
 export const PopupDef = objectComponent<Popup>('popup');
-export const ShadowDef = objectComponent<Shadow>('shadow');

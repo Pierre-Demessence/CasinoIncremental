@@ -1,6 +1,6 @@
 # B8 Move the table to 3D (D1)
 
-Status: B8.1–B8.4 done; the user's gate after B8.4 is open. Next: B8.5.
+Status: B8.1–B8.5 done; the gate after B8.4 is passed. Next: B8.6.
 
 ## Goal
 
@@ -61,8 +61,8 @@ New runtime dependency, approved by this plan: `three` (already installed as 0.1
   - The overlay canvas and projected popups (AC5); the veil and lock plane (AC6); the `pay()` anchor change. Screenshots at desktop (1280 × 720) and phone (390 × 844) width: mid-popup, dice locked, dice unlocked with 6 dice in flight.
   - Visible after: popups and the lock are back, in 3D.
   - Needs you: the gate: play the game. Check that popups read well, the lock reads as locked, pressing and sweeping feel right at the angle, and nothing feels slower than before. (stops the run)
-- [ ] **B8.5 Remove the flat leftovers.** Mechanical; check: `npm run build`, `npm test`, `npm run lint`, and a grep for the removed names.
-  - `Table`: the `Position`/`Rotation`/`Scale`/`Renderable`/`RenderOrder` registrations and writes, `PERSPECTIVE`, `AIRBORNE_ORDER`, `ShadowDef` and `Shadow`; `palette.shadow`; the `Canvas2DRenderer` import; stale comments on `Body`.
+- [x] **B8.5 Remove the flat leftovers.** Mechanical; check: `npm run build`, `npm test`, `npm run lint`, and a grep for the removed names.
+  - `Table`: the `Position`/`Rotation`/`Scale`/`Renderable`/`RenderOrder` registrations and writes, `PERSPECTIVE`, `AIRBORNE_ORDER`, `ShadowDef` and `Shadow`; `palette.shadow` (moved to B8.6: the comparison page still reads it until its deletion); the `Canvas2DRenderer` import; stale comments on `Body`.
   - Delete backlog B1: it is about `Canvas2DRenderer` text, which the game no longer uses.
   - Visible after: nothing: dead code only.
   - Needs you: nothing.

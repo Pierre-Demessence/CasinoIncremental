@@ -11,7 +11,6 @@ completes it, and bump `Next ID:` when adding one.
 
 ## Tech debt
 
-- B1 Engine gap: `Canvas2DRenderer` draws a `text` renderable's stroke over its fill, so outlined text looks thin; payout popups are drawn by hand in `TableView.drawPopups` instead.
 - B2 Large numbers: money is a plain `number`; move to break_eternity.js before prices pass about 1e300 (`src/game/economy.ts`, `src/format.ts`).
 
 ## Ideas

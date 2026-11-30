@@ -3,9 +3,7 @@ import type { AnyComponentDef } from '@pierre/ecs/component-store';
 import type { RandomFn } from '@pierre/ecs/modules/rng';
 
 import { EcsWorld } from '@pierre/ecs';
-import { RenderableDef, RenderOrderDef } from '@pierre/ecs/modules/render-canvas2d';
 import { randomInt } from '@pierre/ecs/modules/rng';
-import { PositionDef, RotationDef, ScaleDef } from '@pierre/ecs/modules/transform';
 
 import type { Point } from '@/anim/dice-roll';
 import type { Economy } from '@/game/economy';
@@ -26,8 +24,7 @@ import {
   THROWER_INTERVAL_MS,
   throwerCount,
 } from '@/game/economy';
-import { COIN_ATLAS, DICE_ATLAS, dieFrame } from '@/table/assets';
-import { BodyDef, CoinDef, DieDef, PopupDef, ShadowDef } from '@/table/components';
+import { BodyDef, CoinDef, DieDef, PopupDef } from '@/table/components';
 import { coinSlot, DICE_ZONE, HIT_RADIUS } from '@/table/layout';
 
 export type SoundKind = 'coinLand' | 'diceThrow';
@@ -41,10 +38,6 @@ export const POPUP_MS = 900;
 /** A popup starts this high above the piece's spot and rises by {@link POPUP_RISE}; at 60° a height unit is half a screen unit. */
 const POPUP_START = 80;
 const POPUP_RISE = 92;
-/** Height at which a sprite looks this much bigger, as if closer to the camera. */
-const PERSPECTIVE = 450;
-/** Render-order offset that keeps airborne pieces above resting ones. */
-const AIRBORNE_ORDER = 10_000;
 /** Spacing of the points tested along a sweep; well under a coin's hit diameter. */
 const SWEEP_STEP = 16;
 
@@ -69,16 +62,10 @@ export class Table {
     this.events = events;
     this.rand = rand;
     const defs: AnyComponentDef[] = [
-      PositionDef,
-      RenderableDef,
-      RenderOrderDef,
-      RotationDef,
-      ScaleDef,
       BodyDef,
       CoinDef,
       DieDef,
       PopupDef,
-      ShadowDef,
     ];
     for (const def of defs)
       this.world.registerComponent(def);
@@ -228,12 +215,6 @@ export class Table {
         coin.flip = null;
       }
     }
-    const pose = coin.flip ? sampleCoinFlip(coin.flip, coin.elapsedMs) : { squash: 1 };
-    const grow = 1 + body.z / PERSPECTIVE;
-    this.world.getStore(PositionDef).set(id, { x: body.x, y: body.y - body.z });
-    this.world.getStore(ScaleDef).set(id, { x: grow, y: grow * pose.squash });
-    this.world.getStore(RenderableDef).set(id, { atlas: COIN_ATLAS, frame: coin.face, kind: 'sprite' });
-    this.world.getStore(RenderOrderDef).set(id, { value: body.y + (body.z > 0 ? AIRBORNE_ORDER : 0) });
   }
 
   private updateDie(id: EntityId, dtMs: number): void {
@@ -254,12 +235,6 @@ export class Table {
       if (die.elapsedMs >= die.roll.durationMs)
         die.roll = null;
     }
-    const grow = 1 + body.z / PERSPECTIVE;
-    this.world.getStore(PositionDef).set(id, { x: body.x, y: body.y - body.z });
-    this.world.getStore(RotationDef).set(id, { angle: die.angle });
-    this.world.getStore(ScaleDef).set(id, { x: grow, y: grow });
-    this.world.getStore(RenderableDef).set(id, { atlas: DICE_ATLAS, frame: dieFrame(die.face), kind: 'sprite' });
-    this.world.getStore(RenderOrderDef).set(id, { value: body.y + (body.z > 0 ? AIRBORNE_ORDER : 0) });
   }
 
   private updatePopups(dtMs: number): void {
@@ -285,18 +260,14 @@ export class Table {
     const id = this.world.createEntity();
     this.world.getStore(BodyDef).set(id, { x: home.x, y: home.y, z: 0 });
     this.world.getStore(CoinDef).set(id, { elapsedMs: 0, face: 'heads', flip: null, home, paid: true });
-    this.world.getStore(ShadowDef).set(id, { radius: 30 });
     this.coins.push(id);
-    this.updateCoin(id, 0);
   }
 
   private addDie(at: Point): void {
     const id = this.world.createEntity();
     this.world.getStore(BodyDef).set(id, { x: at.x, y: at.y, z: 0 });
     this.world.getStore(DieDef).set(id, { angle: 0, elapsedMs: 0, face: 1 + randomInt(6, this.rand), paid: true, roll: null });
-    this.world.getStore(ShadowDef).set(id, { radius: 36 });
     this.dice.push(id);
-    this.updateDie(id, 0);
   }
 
   /** Where each die rests, or will rest once its roll ends. */
