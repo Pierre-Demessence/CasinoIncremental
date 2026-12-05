@@ -1,5 +1,7 @@
 # B9 Casino floor: the first reveal
 
+Status: B9.1–B9.4 done and committed; waiting for the user's checks (the room against the references, the reveal and zoom timing, the Floor button), then "finish" deletes this plan and B9 from the backlog.
+
 ## Goal
 
 The game opens on one coin table alone in a lamp-lit dark room. Buying the
@@ -107,9 +109,11 @@ Decided during the run: the dev pin `?quality=<0-3>` applies its level at startu
 
 ### B9.4 Speed check of the lit floor
 
-- [ ] `bench.html` and `src/bench.ts` as in Design.
-- [ ] Runs at each level, table and floor views: RTX 4080 at 1920 × 1080 and 3840 × 2160; UHD 770 at 1280 × 800 and 1920 × 1080; both GPUs with `?tables=27`. For the UHD 770, set the Windows per-app graphics preference of the test browser to Power saving (`HKCU\Software\Microsoft\DirectX\UserGpuPreferences`, value named by the browser's path, data `GpuPreference=1;`), check that the bench reports an Intel GPU, and delete the value after. If the browser still reports the RTX 4080, record that and stop.
-- [ ] Record the numbers in D5, replacing "not yet measured on a weak GPU". D5's "27 real lights cost about 0.4 ms" came from the throwaway scene's full-floor view, where the lamps cast no shadows of their own; replace it with the `?tables=27` numbers with lamp shadows on (levels 0–1) and off (level 2), and say which is which. Update B12 if those numbers change its case; `AGENTS.md` Commands names the bench page.
+- [x] `bench.html` and `src/bench.ts` as in Design.
+- [x] Runs at each level, table and floor views: RTX 4080 at 1920 × 1080 and 3840 × 2160; UHD 770 at 1280 × 800 and 1920 × 1080; both GPUs with `?tables=27`. For the UHD 770, set the Windows per-app graphics preference of the test browser to Power saving (`HKCU\Software\Microsoft\DirectX\UserGpuPreferences`, value named by the browser's path, data `GpuPreference=1;`), check that the bench reports an Intel GPU, and delete the value after. If the browser still reports the RTX 4080, record that and stop.
+- [x] Record the numbers in D5, replacing "not yet measured on a weak GPU". D5's "27 real lights cost about 0.4 ms" came from the throwaway scene's full-floor view, where the lamps cast no shadows of their own; replace it with the `?tables=27` numbers with lamp shadows on (levels 0–1) and off (level 2), and say which is which. Update B12 if those numbers change its case; `AGENTS.md` Commands names the bench page.
 
 Visible after: nothing: a dev-only page.
 Needs you: nothing (the graphics setting is approved with the plan).
+Decided during the run: the bench's `?w=` and `?h=` are the canvas in CSS pixels, so at level 0 and `?dpr=1` (the default) they are the drawing buffer; lower levels shrink the buffer by `pixelRatioFor`, as the game does at 1×. `?tables=<n>` (2 to 35) lights the game's own two tables plus the first n − 2 other spots in grid order, alternating coin and dice tables; each coin table holds 12 coins and each dice table 6 dice, all moving. The extra tables, lamps and pieces are built in `src/bench.ts` from `createTable`, `createLamp` and `Pieces`; the game gained only the exports `createLamp`, `setLampCastsShadow` and `framingOfCentres`. The 27-table runs use 1920 × 1080 on both GPUs (plus 3840 × 2160 on the RTX 4080 at levels 2–3). To change it, edit `src/bench.ts`.
+Decided during the run: 27 lamps with their own shadows cannot be measured: three.js gives each shadow-casting lamp a texture unit and both GPUs expose 16, so the shaders fail to build from 14 lit tables on (`bench.html?tables=14&quality=0` reports `shaderErrors`); 13 is the most that builds. D5 and B12 say so, and the 27-lamp numbers are for level 2 and 3 (lamp shadows off). AC13 holds at level 3 only (UHD 770, 1920 × 1080: 6.5 ms table view, 6.2 ms floor view); levels 0 to 2 miss it in the floor view (8.8–11.2 ms).

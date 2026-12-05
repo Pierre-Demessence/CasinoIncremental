@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Speed bench</title>
+    <style>
+      body { margin: 8px; font: 14px/1.4 system-ui, sans-serif; }
+      canvas { display: block; max-width: 100%; height: auto; margin-top: 8px; }
+      pre { white-space: pre-wrap; }
+    </style>
+  </head>
+  <body>
+    <p>Dev-only speed bench, not part of the build. Params: <code>quality</code> 0-3, <code>w</code>, <code>h</code>, <code>dpr</code>, <code>tables</code>. Keep the tab visible while it runs.</p>
+    <pre id="summary">Running...</pre>
+    <pre id="json"></pre>
+    <canvas id="bench"></canvas>
+    <script type="module" src="/src/bench.ts"></script>
+  </body>
+</html>

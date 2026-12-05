@@ -32,7 +32,7 @@ export default defineConfig({
       },
     ],
     coverage: {
-      exclude: ['src/**/*.test.ts', 'src/main.ts'],
+      exclude: ['src/**/*.test.ts', 'src/main.ts', 'src/bench.ts'],
       include: ['src/**/*.ts'],
       provider: 'v8',
     },

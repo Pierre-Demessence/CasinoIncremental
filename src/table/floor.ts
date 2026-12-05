@@ -127,9 +127,8 @@ export function tableFraming(id: TableId): Framing {
   return { box: TABLE_BOX, centre: { x: c.x, y: 0, z: c.y } };
 }
 
-/** The view of the floor: the owned tables' centre, with room for the neighbouring spots. */
-export function floorFraming(owned: readonly TableId[]): Framing {
-  const centres = owned.map(tableCentre);
+/** The view of a floor holding tables at these centres: their middle, with room for the neighbouring spots. */
+export function framingOfCentres(centres: readonly Point[]): Framing {
   const xs = centres.map(c => c.x);
   const ys = centres.map(c => c.y);
   const [minX, maxX] = [Math.min(...xs), Math.max(...xs)];
@@ -141,4 +140,9 @@ export function floorFraming(owned: readonly TableId[]): Framing {
     },
     centre: { x: (minX + maxX) / 2, y: 0, z: (minY + maxY) / 2 },
   };
+}
+
+/** The view of the floor: the owned tables' centre, with room for the neighbouring spots. */
+export function floorFraming(owned: readonly TableId[]): Framing {
+  return framingOfCentres(owned.map(tableCentre));
 }

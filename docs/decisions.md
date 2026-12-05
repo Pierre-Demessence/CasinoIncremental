@@ -57,11 +57,21 @@ The floor is dark wood in a dark room; each owned table is lit by its own
 spotlight, so it reads as an island of light, and empty spots wait in the
 dark. The reveal then shows a room, not just more tables, and the look fits
 the game's dark interface. The pools come from real spotlights: a glow
-painted on the floor and felt was tried and looked flat, while 27 real
-lights cost about 0.4 ms per frame at 4K on the dev machine (not yet measured
-on a weak GPU). Lamp shades were tried and dropped: at the 60° camera they
-hide the table behind. Compared on the "Table look" page of the Claude Design
-canvas linked in `AGENTS.md`.
+painted on the floor and felt was tried and looked flat. Lamp shades were
+tried and dropped: at the 60° camera they hide the table behind. Compared on
+the "Table look" page of the Claude Design canvas linked in `AGENTS.md`.
+
+Measured with the dev bench (`bench.html`, every piece moving, synchronous
+frame time with a pixel read after each frame, so a little above what the
+game sees), table view / floor view, two tables, Intel UHD 770 at
+1920 × 1080: lamp shadows on (levels 0–1) 7.6–10.6 / 10.5–11.2 ms, the
+spread being run-to-run noise; off (level 2) 8.4–9.0 / 8.8–9.0 ms; off and
+pixel ratio 0.75 (level 3) 6.3–6.5 / 6.2–6.3 ms, the only level under 8 ms.
+The RTX 4080 takes 6 ms or less at every level up to 4K. 27 lamps without
+shadows: 15 / 15 ms (level 2) and 10 / 11 ms (level 3) on the UHD 770 at
+1080p, 3–4.6 ms at 4K on the RTX 4080. 27 lamps with shadows do not render
+at all: each shadow-casting lamp takes a texture unit and a 16-unit GPU,
+both of ours, holds 13 (B12).
 
 Rejected:
 

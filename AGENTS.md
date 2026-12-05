@@ -8,6 +8,7 @@ engine. Steam is the main target; the same build runs in the browser.
 ## Commands
 
 - Dev server: `npm run dev` (dev only: `?money=5000` starts with that much money; `?quality=0` to `?quality=3` pins a quality level with no automatic step-down; `window.__programCount()` reads the renderer's shader count, which a purchase must not change)
+- Speed bench (dev only, not in the build): `/bench.html` on the dev server renders the scene with every piece moving and prints the GPU name and ms per frame for the table and floor views; params `?quality=0-3&w=1920&h=1080&dpr=1&tables=2-35` (`tables` lights that many spots)
 - Build: `npm run build` (runs `tsc -b`, then `vite build`)
 - Lint: `npm run lint` / `npm run lint:fix`
 - Test: `npm test` / `npm run test:watch` / `npm run test:coverage`
@@ -38,6 +39,7 @@ Run lint, test and build before considering work done.
 - `src/format.ts` — money and rate labels; `src/sound.ts` — sound effects.
 - `src/assets/kenney/` — CC0 Kenney assets, with their license files.
 - `src/style.css` — UI color tokens and layout.
+- `bench.html`, `src/bench.ts` — dev-only speed bench, outside the build.
 - `index.html` — Vite HTML entry; `%APP_NAME%` is replaced from `brand.json` at build time.
 - `docs/` — `backlog.md` (everything not done, `B<n>` IDs), `decisions.md`
   (non-obvious decisions and why), `design/game.md` (the game as designed),

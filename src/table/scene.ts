@@ -8,6 +8,7 @@ import {
   SpotLight,
 } from 'three';
 
+import type { Point } from '@/anim/dice-roll';
 import type { GameAssets } from '@/table/assets';
 import type { Framing } from '@/table/camera';
 import type { TableId } from '@/table/floor';
@@ -55,6 +56,27 @@ export interface TableScene {
   setLampShadows: (on: boolean) => void;
 }
 
+/** A table's lamp, hanging above its centre, at full intensity and casting its own shadow. */
+export function createLamp(centre: Point): SpotLight {
+  const lamp = new SpotLight(new Color(palette.lamp), LAMP_INTENSITY, 0, 0.44, 0.7, 0);
+  lamp.position.set(centre.x, LAMP_HEIGHT, centre.y);
+  lamp.target.position.set(centre.x, 0, centre.y);
+  lamp.castShadow = true;
+  lamp.shadow.mapSize.set(2048, 2048);
+  lamp.shadow.bias = -0.0005;
+  lamp.shadow.intensity = SHADOW_INTENSITY;
+  lamp.shadow.camera.near = LAMP_SHADOW_NEAR;
+  lamp.shadow.camera.far = LAMP_SHADOW_FAR;
+  return lamp;
+}
+
+/** Whether a lamp casts its own shadow; turning it off frees the 2048² shadow map, which three.js creates again if shadows come back. */
+export function setLampCastsShadow(lamp: SpotLight, on: boolean): void {
+  lamp.castShadow = on;
+  if (!on)
+    lamp.shadow.dispose();
+}
+
 export function createScene(assets: GameAssets): TableScene {
   const pieces = new Pieces(assets, MAX_COINS, MAX_DICE);
   const light = new Color(palette.light);
@@ -75,15 +97,7 @@ export function createScene(assets: GameAssets): TableScene {
     const centre = tableCentre(id);
     const group = createTable(id);
     group.position.set(centre.x, 0, centre.y);
-    const lamp = new SpotLight(new Color(palette.lamp), LAMP_INTENSITY, 0, 0.44, 0.7, 0);
-    lamp.position.set(centre.x, LAMP_HEIGHT, centre.y);
-    lamp.target.position.set(centre.x, 0, centre.y);
-    lamp.castShadow = true;
-    lamp.shadow.mapSize.set(2048, 2048);
-    lamp.shadow.bias = -0.0005;
-    lamp.shadow.intensity = SHADOW_INTENSITY;
-    lamp.shadow.camera.near = LAMP_SHADOW_NEAR;
-    lamp.shadow.camera.far = LAMP_SHADOW_FAR;
+    const lamp = createLamp(centre);
     tables[id] = { group, lamp };
     scene.add(group, lamp, lamp.target);
   }
@@ -131,11 +145,7 @@ export function createScene(assets: GameAssets): TableScene {
 
   const setLampShadows = (on: boolean): void => {
     for (const id of TABLE_IDS) {
-      const { lamp } = tables[id];
-      lamp.castShadow = on;
-      // Frees the 2048² shadow map; three.js creates it again if shadows come back.
-      if (!on)
-        lamp.shadow.dispose();
+      setLampCastsShadow(tables[id].lamp, on);
     }
   };
 
