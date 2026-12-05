@@ -18,12 +18,41 @@ For example: one coin, heads pays $1, tails pays nothing. After ten heads the
 player buys a second coin; after a few more, a flipper who flips one coin every
 two seconds, and the income keeps running while the player watches.
 
+## The casino floor
+
+The game starts on a single coin table that fills the screen. Nothing hints
+that there is more: the player flips coins by hand, then hires flippers.
+
+Buying the dice table is the first reveal. The camera pulls back, and the coin
+table turns out to stand on a casino floor, with the new dice table beside it
+and empty spots waiting for more tables. Each later game of chance takes one
+of those spots, and the floor fills up over the game.
+
+- **One table, one game.** A table plays a single game, so it reads at a
+  glance from far away.
+- **Upgrades belong to a game, not to a table.** Heavier gold applies to every
+  coin table; nothing is bought twice.
+- **More tables of a game are an upgrade.** Each copy of a table plays with
+  all of its game's upgrades, so buying one adds a full table of income. The
+  late-game floor holds dozens of tables playing at once.
+- **Watch from afar, play up close.** From the floor view the player watches;
+  pressing a table zooms in on it, where pieces are played by hand with full
+  animations. Far tables show one payout total each instead of a popup per
+  piece.
+- **Later games stay one press long.** Poker deals five cards and the hand
+  pays; roulette spins once. Slot machines stand on the floor like tables.
+  The depth is in each game's luck lever (marked cards, loaded dice), not in
+  learning real rules.
+
+The look of a table, close and from afar, is explored on the project's Claude
+Design canvas.
+
 ## Tables
 
 | Table | How it pays | Upgrades |
 | --- | --- | --- |
 | Coins | Heads pays the coin value | Extra coin (up to 12), Heavier gold (+$1 per heads), Weighted coins (+5 % heads chance, up to 75 %), Hire a flipper (one flip every 2 s each) |
-| Dice | Face value × $2 | Dice table (unlock), Extra die (up to 6), Hire a thrower (one roll every 3 s each) |
+| Dice | Face value × $2 | Dice table (bought from the coin table's shop, opens the floor), Extra die (up to 6), Hire a thrower (one roll every 3 s each) |
 
 Prices grow by a fixed factor per level (`growth` in `src/game/economy.ts`).
 Helpers only play pieces at rest: with more helpers than pieces, the pieces

@@ -37,6 +37,8 @@ Run lint, test and build before considering work done.
 - `docs/` — `backlog.md` (everything not done, `B<n>` IDs), `decisions.md`
   (non-obvious decisions and why), `design/game.md` (the game as designed),
   `plans/` (work in progress, deleted when finished).
+- [Claude Design canvas](https://claude.ai/artifact/K6E5zGmJZcF6yBY94kHqjJ)
+  (explorations of the table and casino-floor look).
 
 ## Engine
 
