@@ -36,6 +36,7 @@ Run lint, test and build before considering work done.
 - `index.html` — Vite HTML entry; `%APP_NAME%` is replaced from `brand.json` at build time.
 - `docs/` — `backlog.md` (everything not done, `B<n>` IDs), `decisions.md`
   (non-obvious decisions and why), `design/game.md` (the game as designed),
+  `design/references/` (pictures of chosen looks),
   `plans/` (work in progress, deleted when finished).
 - [Claude Design canvas](https://claude.ai/artifact/K6E5zGmJZcF6yBY94kHqjJ)
   (explorations of the table and casino-floor look).
