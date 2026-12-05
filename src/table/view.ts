@@ -1,24 +1,27 @@
 import { Color, PCFShadowMap, WebGLRenderer } from 'three';
 
 import type { GameAssets } from '@/table/assets';
-import type { FeltAt } from '@/table/camera';
-import type { TableScene } from '@/table/scene';
+import type { FeltAt, Framing } from '@/table/camera';
+import type { Look, TableScene } from '@/table/scene';
 import type { Table } from '@/table/table';
 
 import { coinPose3D, coinRestPose, diePose3D, dieRestPose } from '@/anim/pose3d';
-import { createCamera, feltAt, fitCamera, screenOf } from '@/table/camera';
+import { createCamera, feltAt, frameCamera, screenOf } from '@/table/camera';
 import { BodyDef, CoinDef, DieDef, PopupDef } from '@/table/components';
+import { tableAt, tableFraming } from '@/table/floor';
 import { palette } from '@/table/palette';
+import { popupFontPx } from '@/table/popup';
 import { createScene } from '@/table/scene';
 import { POPUP_MS } from '@/table/table';
 
 /**
- * Draws the table into a canvas that fills its parent, letterboxed to the
- * world's aspect, with the payout popups on a transparent canvas laid over it.
+ * Draws the room into a canvas that fills its parent, letterboxed to the
+ * framing's aspect, with the payout popups on a transparent canvas laid over it.
  */
 export class TableView {
   private readonly camera = createCamera();
   private readonly canvas: HTMLCanvasElement;
+  private framing: Framing = tableFraming('coin');
   private cssH = 1;
   private cssW = 1;
   private dpr = 1;
@@ -35,10 +38,11 @@ export class TableView {
     this.overlay.className = 'overlay';
     this.overlayCtx = this.overlay.getContext('2d')!;
     this.renderer = new WebGLRenderer({ antialias: true, canvas });
-    this.renderer.setClearColor(new Color(palette.woodDark));
+    this.renderer.setClearColor(new Color(palette.background));
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = PCFShadowMap;
     this.world3d = createScene(assets);
+    this.world3d.warmUp(this.renderer, this.camera);
     canvas.after(this.overlay);
     new ResizeObserver(() => this.resize()).observe(canvas.parentElement!);
     this.resize();
@@ -62,30 +66,35 @@ export class TableView {
     return height => feltAt(camera, px, py, cssW, cssH, height);
   }
 
-  draw(table: Table, diceUnlocked: boolean): void {
+  draw(table: Table, look: Look): void {
     const { world } = table;
-    const { lockedZone, pieces, scene } = this.world3d;
-    lockedZone.visible = !diceUnlocked;
+    const { apply, pieces, scene } = this.world3d;
+    this.framing = look.framing;
+    frameCamera(this.camera, look.framing, this.cssW, this.cssH);
+    apply(look);
     pieces.setCoins([...world.query(CoinDef)].map(([, coin]) =>
       coin.flip ? coinPose3D(coin.flip, coin.elapsedMs, coin.home) : coinRestPose(coin.face, coin.home)));
     pieces.setDice([...world.query(DieDef, BodyDef)].map(([, die, body]) =>
       die.roll ? diePose3D(die.roll, die.elapsedMs) : dieRestPose(die.face, die.angle, body)));
     this.renderer.render(scene, this.camera);
-    this.drawPopups(table);
+    this.drawPopups(table, look);
   }
 
-  private drawPopups(table: Table): void {
+  private drawPopups(table: Table, look: Look): void {
     const { camera, cssH, cssW, dpr, overlayCtx: ctx } = this;
-    const popups = [...table.world.query(PopupDef, BodyDef)];
+    const popups = [...table.world.query(PopupDef, BodyDef)].filter(([, , body]) => {
+      const id = tableAt({ x: body.x, y: body.y });
+      return id === null || look.lamps[id] > 0;
+    });
     // Most frames have no popup: skip clearing and styling a canvas that is already empty.
     if (popups.length === 0 && !this.popupsShown)
       return;
     this.popupsShown = popups.length > 0;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, cssW, cssH);
-    // Size the text like the old flat table: 28 world units on screen, whatever the window size.
-    const scale = cssW / (camera.right - camera.left);
-    ctx.font = `800 ${28 * scale}px system-ui, sans-serif`;
+    const fontPx = popupFontPx(cssW / (camera.right - camera.left), look.framing.box.w);
+    const scale = fontPx / 28;
+    ctx.font = `800 ${fontPx}px system-ui, sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.lineJoin = 'round';
@@ -112,7 +121,7 @@ export class TableView {
     this.cssH = Math.max(1, h);
     this.renderer.setPixelRatio(this.dpr);
     this.renderer.setSize(this.cssW, this.cssH, true);
-    fitCamera(this.camera, this.cssW, this.cssH);
+    frameCamera(this.camera, this.framing, this.cssW, this.cssH);
     Object.assign(this.overlay.style, {
       height: `${this.cssH}px`,
       left: `${this.canvas.offsetLeft}px`,

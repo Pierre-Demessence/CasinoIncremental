@@ -2,17 +2,31 @@ import { AssetLoader } from '@pierre/ecs/modules/asset-loader';
 import { makeSeededRng } from '@pierre/ecs/modules/rng';
 import { AnimationFrameTickSource } from '@pierre/ecs/modules/tick';
 
+import type { Economy } from '@/game/economy';
 import type { FeltAt } from '@/table/camera';
+import type { Look } from '@/table/scene';
 
-import { buy, diceCount, newEconomy } from '@/game/economy';
+import { buy, newEconomy } from '@/game/economy';
 import { RateMeter } from '@/game/rate-meter';
 import { Sounds } from '@/sound';
 import { loadAssets } from '@/table/assets';
+import { floorFraming, ownedTables, tableFraming } from '@/table/floor';
 import { Table } from '@/table/table';
 import { TableView } from '@/table/view';
 import { Panel } from '@/ui/panel';
 
 import './style.css';
+
+/** The coin table alone, or both tables from the floor view once the dice table is bought. */
+function lookOf(eco: Economy): Look {
+  const owned = ownedTables(eco);
+  const dice = owned.includes('dice');
+  return {
+    framing: dice ? floorFraming(owned) : tableFraming('coin'),
+    lamps: { coin: 1, dice: dice ? 1 : 0 },
+    outlines: dice,
+  };
+}
 
 /** A hidden tab pauses the frame loop; one huge step on return would skip every animation. */
 const MAX_STEP_MS = 100;
@@ -79,7 +93,7 @@ async function start(app: HTMLElement): Promise<void> {
   const ticks = new AnimationFrameTickSource();
   ticks.subscribe(({ deltaMs }) => {
     table.update(Math.min(deltaMs ?? 0, MAX_STEP_MS));
-    view.draw(table, diceCount(eco) > 0);
+    view.draw(table, lookOf(eco));
     panel.update(meter.perSecond(performance.now()));
   });
   ticks.start();

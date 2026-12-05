@@ -7,8 +7,9 @@ import type { SoundKind } from '@/table/table';
 
 import { DIE_EDGE } from '@/anim/pose3d';
 import { newEconomy } from '@/game/economy';
-import { createCamera, feltAt, fitCamera, screenOf } from '@/table/camera';
+import { createCamera, feltAt, frameCamera, screenOf } from '@/table/camera';
 import { BodyDef, CoinDef, DieDef, PopupDef } from '@/table/components';
+import { tableFraming } from '@/table/floor';
 import { coinSlot } from '@/table/layout';
 import { Table } from '@/table/table';
 
@@ -127,7 +128,7 @@ describe('table', () => {
     table.sync();
     const [, body] = [...table.world.query(DieDef, BodyDef)].map(([id, , b]) => [id, b] as const)[0]!;
     const camera = createCamera();
-    fitCamera(camera, 1280, 720);
+    frameCamera(camera, tableFraming('dice'), 1280, 720);
     // 15 units behind the centre of the top face, where a die lying at (x, y) is drawn.
     const px = screenOf(camera, { x: body.x, y: DIE_EDGE, z: body.y - 15 }, 1280, 720);
     const at: FeltAt = height => feltAt(camera, px.x, px.y, 1280, 720, height);
@@ -143,7 +144,7 @@ describe('table', () => {
     table.sync();
     const [, body] = [...table.world.query(DieDef, BodyDef)].map(([id, , b]) => [id, b] as const)[0]!;
     const camera = createCamera();
-    fitCamera(camera, 1280, 720);
+    frameCamera(camera, tableFraming('dice'), 1280, 720);
     const pointer = (dx: number): FeltAt => {
       const px = screenOf(camera, { x: body.x + dx, y: DIE_EDGE, z: body.y - 15 }, 1280, 720);
       return height => feltAt(camera, px.x, px.y, 1280, 720, height);

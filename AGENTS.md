@@ -24,11 +24,14 @@ Run lint, test and build before considering work done.
 - `src/anim/` — pure animation plans: a flip or roll is planned from an
   outcome already chosen, then sampled by time (`coin-flip.ts`, `dice-roll.ts`);
   `pose3d.ts` turns them into 3D poses.
-- `src/table/` — the felt: `table.ts` owns the ECS world (rules only: coins,
-  dice, payout popups), `view.ts` draws it with three.js (`scene.ts`, `pieces.ts`,
-  `felt.ts`) and the popups on an overlay canvas, `camera.ts` is the one camera
-  for drawing, picking and popups, `layout.ts` holds world sizes and zones,
-  `assets.ts` loads sprites and sounds, `palette.ts` holds the art colors.
+- `src/table/` — the casino floor: `table.ts` owns the ECS world (rules only:
+  coins, dice, payout popups), `view.ts` draws it with three.js (`scene.ts`,
+  `pieces.ts`, `room.ts`: tables, plank floor, empty-spot outlines) and the
+  popups on an overlay canvas (`popup.ts` sizes their text), `floor.ts` is the
+  floor grid, the tables' footprints and the two framings, `camera.ts` is the
+  one camera for drawing, picking and popups, `layout.ts` holds each table's
+  felt zone and the coin slots, `assets.ts` loads sprites and sounds,
+  `palette.ts` holds the art colors.
 - `src/ui/panel.ts` — money and the upgrade shop (plain DOM), beside the table canvas.
 - `src/format.ts` — money and rate labels; `src/sound.ts` — sound effects.
 - `src/assets/kenney/` — CC0 Kenney assets, with their license files.
@@ -67,7 +70,8 @@ Run lint, test and build before considering work done.
 
 - Game rules pick every result (flip, roll) before its animation starts; the
   animation only plays it out. Never read a result back from an animation.
-- World axes: X is the table's x, Y is height above the felt, Z is the table's y
-  (towards the player). A press is tested at the piece's own height (`FeltAt`),
+- World axes, in floor units: X is across the floor, Y is height above the felt,
+  Z is the floor's depth (towards the player); the origin is the coin table's
+  centre. A press is tested at the piece's own height (`FeltAt`),
   never at felt height, or the hit area misses the piece as drawn.
 - The app name comes from `brand.json`; never hard-code it in `index.html`.

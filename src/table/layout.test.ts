@@ -25,6 +25,6 @@ describe('coin slots', () => {
   it('puts the first coin near the middle of the zone', () => {
     const first = coinSlot(0);
     const centre = { x: COIN_ZONE.x + COIN_ZONE.w / 2, y: COIN_ZONE.y + COIN_ZONE.h / 2 };
-    expect(Math.hypot(first.x - centre.x, first.y - centre.y)).toBeLessThan(110);
+    expect(Math.hypot(first.x - centre.x, first.y - centre.y)).toBeLessThan(150);
   });
 });

@@ -5,16 +5,18 @@ import { OrthographicCamera, Vector3 } from 'three';
 
 import type { Point } from '@/anim/dice-roll';
 
-import { WORLD_H, WORLD_W } from '@/table/layout';
-
 /** The felt point under the pointer for a point that high above the felt. */
 export type FeltAt = (height: number) => Point;
+
+/** What the camera shows: it looks at `centre` (at felt height) and keeps `box`, in screen units, whole in view. */
+export interface Framing {
+  box: { h: number; w: number };
+  centre: Vec3;
+}
 
 /** Tilt of the camera above the felt, in degrees; 90 would look straight down. */
 export const ELEVATION_DEG = 60;
 export const CAMERA_DISTANCE = 3000;
-/** Where the camera looks: the table's centre, a little above the felt so airborne pieces stay in view. */
-export const CAMERA_TARGET: Vec3 = { x: WORLD_W / 2, y: 30, z: WORLD_H / 2 };
 
 /** Unit vector from the target towards a camera seated at the front edge of the table. */
 const TOWARD_CAMERA: Vec3 = {
@@ -28,29 +30,32 @@ export const TOWARD_LIGHT: Vec3 = vec3Normalize({ x: -0.3, y: 1, z: -0.25 });
 
 /**
  * The one camera that draws the table, picks pieces and places popups, so the
- * pointer can never disagree with the picture. Its math needs no WebGL.
+ * pointer can never disagree with the picture. Its math needs no WebGL; place
+ * it with {@link frameCamera}.
  */
 export function createCamera(): OrthographicCamera {
-  const camera = new OrthographicCamera(-WORLD_W / 2, WORLD_W / 2, WORLD_H / 2, -WORLD_H / 2, 1, CAMERA_DISTANCE * 3);
-  camera.position.set(
-    CAMERA_TARGET.x + TOWARD_CAMERA.x * CAMERA_DISTANCE,
-    CAMERA_TARGET.y + TOWARD_CAMERA.y * CAMERA_DISTANCE,
-    CAMERA_TARGET.z + TOWARD_CAMERA.z * CAMERA_DISTANCE,
-  );
-  camera.lookAt(CAMERA_TARGET.x, CAMERA_TARGET.y, CAMERA_TARGET.z);
-  camera.updateMatrixWorld();
-  return camera;
+  return new OrthographicCamera(-1, 1, 1, -1, 1, CAMERA_DISTANCE * 3);
 }
 
 /**
- * Fits a canvas of `cssW` × `cssH` pixels: the frustum holds the whole
- * 1280 × 720 view box and grows on the other axis, so the table is letterboxed.
+ * Points the camera at `framing` for a canvas of `cssW` × `cssH` pixels: the
+ * frustum holds the whole view box and grows on the other axis, so the box is
+ * letterboxed. The camera sits {@link CAMERA_DISTANCE} from the centre at the
+ * fixed tilt.
  */
-export function fitCamera(camera: OrthographicCamera, cssW: number, cssH: number): void {
+export function frameCamera(camera: OrthographicCamera, framing: Framing, cssW: number, cssH: number): void {
+  const { box, centre } = framing;
   const aspect = cssW / cssH;
-  const halfH = aspect >= WORLD_W / WORLD_H ? WORLD_H / 2 : WORLD_W / 2 / aspect;
+  const halfH = aspect >= box.w / box.h ? box.h / 2 : box.w / 2 / aspect;
   const halfW = halfH * aspect;
   Object.assign(camera, { bottom: -halfH, left: -halfW, right: halfW, top: halfH });
+  camera.position.set(
+    centre.x + TOWARD_CAMERA.x * CAMERA_DISTANCE,
+    centre.y + TOWARD_CAMERA.y * CAMERA_DISTANCE,
+    centre.z + TOWARD_CAMERA.z * CAMERA_DISTANCE,
+  );
+  camera.lookAt(centre.x, centre.y, centre.z);
+  camera.updateMatrixWorld();
   camera.updateProjectionMatrix();
 }
 

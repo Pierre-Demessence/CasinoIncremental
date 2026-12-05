@@ -13,7 +13,6 @@ import diceSheetUrl from '@/assets/kenney/diceWhite_border.png?url';
 import diceXmlUrl from '@/assets/kenney/diceWhite_border.xml?url';
 import throw1Url from '@/assets/kenney/dieThrow1.ogg?url';
 import throw2Url from '@/assets/kenney/dieThrow2.ogg?url';
-import lockUrl from '@/assets/kenney/lock_closed.png?url';
 import coinUrl from '@/assets/kenney/pieceYellow_border10.png?url';
 import { palette } from '@/table/palette';
 
@@ -29,17 +28,15 @@ const SOUND_URLS: Record<SoundKind, string[]> = {
 
 export interface GameAssets {
   atlases: TextureAtlasRegistry;
-  lock: HTMLCanvasElement;
   sounds: Record<SoundKind, AudioBuffer[]>;
 }
 
 export async function loadAssets(loader: AssetLoader, audio: AudioContext): Promise<GameAssets> {
-  const [coin, crown, diceSheet, diceXml, lock, coinLand, diceThrow] = await Promise.all([
+  const [coin, crown, diceSheet, diceXml, coinLand, diceThrow] = await Promise.all([
     loader.load(imageAsset(coinUrl)),
     loader.load(imageAsset(crownUrl)),
     loader.load(imageAsset(diceSheetUrl)),
     loader.load(textAsset(diceXmlUrl)),
-    loader.load(imageAsset(lockUrl)),
     Promise.all(SOUND_URLS.coinLand.map(async url => loader.load(audioBufferAsset(url, audio)))),
     Promise.all(SOUND_URLS.diceThrow.map(async url => loader.load(audioBufferAsset(url, audio)))),
   ]);
@@ -48,7 +45,6 @@ export async function loadAssets(loader: AssetLoader, audio: AudioContext): Prom
     atlases: new TextureAtlasRegistry()
       .add(COIN_ATLAS, coinAtlas.image, coinAtlas.frames)
       .add(DICE_ATLAS, diceSheet, parseTexturePackerAtlas(diceXml).frames),
-    lock: tint(lock, palette.lockIcon),
     sounds: { coinLand, diceThrow },
   };
 }

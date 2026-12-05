@@ -28,7 +28,7 @@ the dark; pressing a table zooms in on it, and a Floor button zooms back out.
 
 **Rules stay in one `Table`.** Pieces stay in one ECS world; only their coordinates move to floor units. `COIN_ZONE` and `DICE_ZONE` in `layout.ts` become each table's felt, and `coinSlot` spreads the 4 × 3 coins 250 × 170 apart around the coin table's centre, so the first coin sits about 125 off-centre and `layout.test.ts`'s "near the middle" bound grows to match. `WORLD_W`, `WORLD_H` and `RIM` go away. Per-table rules wait for table copies (B11).
 
-**Camera framing** (`camera.ts`). A framing is a centre at felt height and a view box in screen units, as today's 1280 × 720. `frameCamera(camera, framing, cssW, cssH)` replaces `fitCamera`: it moves the camera to the centre plus today's 60° offset and keeps the fit rule (the box shows whole, the other axis grows). `CAMERA_TARGET` goes away. Table view: the table's centre, a 1520 × 912 box, which is `close.png`. Floor view: the owned tables' centre; the box is their span across plus 2500 wide, and their span in depth times sin 60° plus 1700 high, which gives `reveal.png` for two tables. Pieces are 16% smaller on screen than today, as in the reference. Picking and popups use the same camera, as now.
+**Camera framing** (`camera.ts`). A framing is a centre at felt height and a view box in screen units, as today's 1280 × 720. `frameCamera(camera, framing, cssW, cssH)` replaces `fitCamera`: it moves the camera to the centre plus today's 60° offset and keeps the fit rule (the box shows whole, the other axis grows). `CAMERA_TARGET` goes away. Table view: the table's centre, a 1520 × 912 box, which is `close.png`. Floor view: the owned tables' centre; the box is their span across plus 3700 wide, and their span in depth times sin 60° plus 1700 high, which gives `reveal.png` for two tables. Pieces are 16% smaller on screen than today, as in the reference. Picking and popups use the same camera, as now.
 
 **View states** (`src/table/focus.ts`, pure, sampled by time like `src/anim/`):
 
@@ -65,15 +65,20 @@ It returns the framing to draw (smoothstep-eased between the two ends), whether 
 
 ### B9.1 The lit room with both tables
 
-- [ ] `floor.ts` with tests (spots, owned spots, footprints, both framings); `layout.ts` zones and coin slots in floor units; `layout.test.ts` and `table.test.ts` moved to them.
-- [ ] `camera.ts` framing and `frameCamera`; `camera.test.ts` covers AC2 and AC4.
-- [ ] `room.ts`, `scene.ts`, `view.ts`, `palette.ts` as in Design; popup size rule (AC10) with a test; removals as listed; `color-pairs` check on the felts.
-- [ ] `main.ts`: the coin table's view at start; buying the dice table shows the outlines and snaps to the floor view with the dice lamp on, where presses still play pieces (B9.2 replaces both).
-- [ ] `AGENTS.md`: layout lists `floor.ts` and `room.ts` and drops `felt.ts`; the World-axes invariant says floor units.
-- [ ] Check: lint, tests, build; screenshots at 1280 × 720 and 374 × 423 at start and after buying the dice table (`?money=5000`), beside `close.png` and `reveal.png`.
+- [x] `floor.ts` with tests (spots, owned spots, footprints, both framings); `layout.ts` zones and coin slots in floor units; `layout.test.ts` and `table.test.ts` moved to them.
+- [x] `camera.ts` framing and `frameCamera`; `camera.test.ts` covers AC2 and AC4.
+- [x] `room.ts`, `scene.ts`, `view.ts`, `palette.ts` as in Design; popup size rule (AC10) with a test; removals as listed; `color-pairs` check on the felts.
+- [x] `main.ts`: the coin table's view at start; buying the dice table shows the outlines and snaps to the floor view with the dice lamp on, where presses still play pieces (B9.2 replaces both).
+- [x] `AGENTS.md`: layout lists `floor.ts` and `room.ts` and drops `felt.ts`; the World-axes invariant says floor units.
+- [x] Check: lint, tests, build; screenshots at 1280 × 720 and 374 × 423 at start and after buying the dice table (`?money=5000`), beside `close.png` and `reveal.png`.
 
 Visible after: the game opens on the coin table alone in the dark room; buying the dice table jumps to both lit tables among empty spots.
 Needs you: judge the room against the two reference pictures (at the end).
+Decided during the run: the floor view's width margin is 3700 (box width = span across + 3700), not 2500. `reveal.png` shows a 1200-wide table at about 355 of 1600 px, so the visible width is about 5400 units, which is 1700 + 3700. The height formula (depth span × sin 60° + 1700) is unchanged and its box is always narrower than the canvas, so it only matters on very wide windows. AC4 holds (`camera.test.ts`). To change it, edit `FLOOR_MARGIN` in `src/table/floor.ts`.
+Decided during the run: the tables cast no shadows (only the felt receives the pieces' shadows). A lamp straight above a table threw a black halo of the rail onto the floor around it, which `close.png` does not show. The alternative, shadow-casting rail and body, costs a bigger shadow pass for no visible gain. To change it, set `castShadow` in `createTable` in `src/table/room.ts`.
+Decided during the run: the popup size rule keeps today's size in a table view and blends in the 14 px floor continuously as the view box grows from the table box to twice its width (`popupFontPx` in `src/table/popup.ts`), so B9.2's zoom never jumps the text size.
+Decided during the run: the sun's and lamps' shadows are drawn at intensity 0.5 (`SHADOW_INTENSITY` in `src/table/scene.ts`). At full intensity an airborne piece left a black blob where the two shadows overlap, while `close.png` shows faint ones. To change it, edit that constant.
+Decided during the run: `TableScene.warmUp` compiles every material and uploads the piece and outline textures at startup, and the outlines hide with an instance count of 0 rather than `visible = false`, so the reveal compiles no shader (program count 5 before and after the purchase).
 
 ### B9.2 Camera moves between the floor and a table
 
