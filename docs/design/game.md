@@ -44,8 +44,12 @@ of those spots, and the floor fills up over the game.
   The depth is in each game's luck lever (marked cards, loaded dice), not in
   learning real rules.
 
-The look of a table, close and from afar, is explored on the project's Claude
-Design canvas.
+The floor is a dark card room. Each table the player owns sits in its own
+pool of warm lamp light, its felt the brightest thing on screen; empty spots
+are faint outlines in the dark. Buying a table lights up its spot. Games are
+told apart from afar by table shape and felt color. The chosen look, at the
+start, the first reveal and a full floor, is on the "Table look" page of the
+project's Claude Design canvas (see D5).
 
 ## Tables
 

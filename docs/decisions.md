@@ -1,6 +1,6 @@
 # Decisions
 
-Next ID: D5
+Next ID: D6
 
 Decisions where a reader of the code would ask "why this way and not X?" and
 the answer is not in the code, a comment or `AGENTS.md`. A few lines each: the
@@ -47,3 +47,21 @@ Godot or Unity (would drop the TypeScript stack, the engine and HTML menus).
 The panel is built with plain DOM and updates only changed text. It is a
 handful of buttons, so a UI framework would add a dependency for no gain yet.
 Revisit when menus grow (see the backlog).
+
+## D5 The casino floor is a lamp-lit card room
+
+The floor is dark wood in a dark room; each owned table is lit by its own
+spotlight, so it reads as an island of light, and empty spots wait in the
+dark. The reveal then shows a room, not just more tables, and the look fits
+the game's dark interface. The pools come from real spotlights: a glow
+painted on the floor and felt was tried and looked flat, while 27 real
+lights cost about 0.4 ms per frame at 4K on the dev machine (not yet measured
+on a weak GPU). Lamp shades were tried and dropped: at the 60° camera they
+hide the table behind. Compared on the "Table look" page of the Claude Design
+canvas linked in `AGENTS.md`.
+
+Rejected:
+
+- Toy diorama (bright tiles, chunky rims, a walled slab): reads slightly
+  better on a full floor, but turns the game cartoony and loses the reveal.
+- Casino carpet floor: a loud carpet competes with tiny pieces once zoomed out.
