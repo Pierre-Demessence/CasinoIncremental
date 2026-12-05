@@ -1,6 +1,6 @@
 # Decisions
 
-Next ID: D6
+Next ID: D7
 
 Decisions where a reader of the code would ask "why this way and not X?" and
 the answer is not in the code, a comment or `AGENTS.md`. A few lines each: the
@@ -78,3 +78,23 @@ Rejected:
 - Toy diorama (bright tiles, chunky rims, a walled slab): reads slightly
   better on a full floor, but turns the game cartoony and loses the reveal.
 - Casino carpet floor: a loud carpet competes with tiny pieces once zoomed out.
+- Shadow-casting table rails and bodies: a lamp straight above threw a black
+  halo of the rail on the floor, which the chosen look does not have, and the
+  bigger shadow pass buys nothing visible. Only the pieces cast shadows.
+
+## D6 No shader work when a table is bought
+
+three.js builds a shader for each count of spot lights and of shadow-casting
+spot lights, and a build stalls a frame. So both lamps exist and cast shadows
+from the start, the dice lamp at intensity 0 and the dice table's meshes
+hidden; buying the table only changes values. `TableScene.warmUp` compiles
+every material at startup. Slow GPUs step down by resolution first, then lamp
+shadows (`src/table/quality.ts`), accepting one recompile per step on a
+machine that is already too slow.
+
+Rejected:
+
+- Creating the lamp and table when bought: a visible hitch at the reveal, the
+  moment the game most needs to be smooth.
+- Dropping lamp shadows for good: they are most of the lit look; only slow
+  machines lose them.
