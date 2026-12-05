@@ -4,13 +4,15 @@ import { AnimationFrameTickSource } from '@pierre/ecs/modules/tick';
 
 import type { FeltAt } from '@/table/camera';
 import type { FocusState } from '@/table/focus';
+import type { QualityLevel } from '@/table/quality';
 
 import { buy, newEconomy } from '@/game/economy';
 import { RateMeter } from '@/game/rate-meter';
 import { Sounds } from '@/sound';
 import { loadAssets } from '@/table/assets';
 import { ownedTables, tableUnder } from '@/table/floor';
-import { advance, canvasCursor, endsSweep, floorButtonShown, focusLook, pressRoute, startFocus, startReveal, zoomInOn, zoomOut } from '@/table/focus';
+import { advance, canvasCursor, endsSweep, floorButtonShown, focusLook, isMoving, pressRoute, startFocus, startReveal, zoomInOn, zoomOut } from '@/table/focus';
+import { MAX_QUALITY, QualityMonitor } from '@/table/quality';
 import { Table } from '@/table/table';
 import { TableView } from '@/table/view';
 import { Panel } from '@/ui/panel';
@@ -55,6 +57,18 @@ async function start(app: HTMLElement): Promise<void> {
   const view = new TableView(canvas, assets);
   if (import.meta.env.DEV)
     Object.assign(window, { __programCount: () => view.programCount() });
+
+  // Dev shortcut to pin a quality level (0 full to 3 lowest) and stop the automatic step-down: ?quality=3
+  let pinnedQuality: QualityLevel | undefined;
+  if (import.meta.env.DEV) {
+    const param = new URLSearchParams(location.search).get('quality');
+    const level = param === null || param === '' ? Number.NaN : Number(param);
+    if (Number.isInteger(level) && level >= 0 && level <= MAX_QUALITY)
+      pinnedQuality = level as QualityLevel;
+  }
+  const quality = new QualityMonitor(pinnedQuality);
+  if (quality.level > 0)
+    view.setQuality(quality.level);
 
   let focus = startFocus();
   // The pointer's last felt point while a press is held in a table view; cleared on every state change.
@@ -129,6 +143,11 @@ async function start(app: HTMLElement): Promise<void> {
   ticks.subscribe(({ deltaMs }) => {
     const dt = Math.min(deltaMs ?? 0, MAX_STEP_MS);
     setFocus(advance(focus, dt));
+    if (deltaMs !== undefined && deltaMs > 0) {
+      const stepped = quality.frame(deltaMs, isMoving(focus), window.devicePixelRatio || 1);
+      if (stepped !== null)
+        view.setQuality(stepped);
+    }
     table.update(dt);
     const owned = ownedTables(eco);
     view.draw(table, focusLook(focus, owned));

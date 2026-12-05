@@ -95,12 +95,15 @@ Decided during the run: the Floor button sits 16 px from the stage's top-left (8
 
 ### B9.3 Slow GPUs step down
 
-- [ ] `quality.ts` with tests covering AC12; `view.ts` applies the level; `?quality=` dev pin.
-- [ ] `AGENTS.md`: layout lists `quality.ts`; Commands lists `?quality=` beside `?money=`.
-- [ ] Check: lint, tests, build; a screenshot at level 3.
+- [x] `quality.ts` with tests covering AC12; `view.ts` applies the level; `?quality=` dev pin.
+- [x] `AGENTS.md`: layout lists `quality.ts`; Commands lists `?quality=` beside `?money=`.
+- [x] Check: lint, tests, build; a screenshot at level 3.
 
 Visible after: nothing on a fast machine; a slow one gets a softer picture instead of a stutter.
 Needs you: nothing.
+Decided during the run: the popups' overlay canvas keeps the screen's pixel ratio at every level, so payout text stays sharp and placed by the same camera; only the 3D canvas follows the level (`setQuality` in `src/table/view.ts`). The alternative is to lower the overlay with the level, which saves almost nothing since it is mostly empty. To change it, size the overlay from `pixelRatioFor` in `resize`.
+Decided during the run: `QualityMonitor` judges non-overlapping windows of 2 s of counted play (frames over 100 ms are left out of the window and the clock still runs), and skips any level whose pixel ratio and lamp shadows equal the current level's on this screen, so it also stops stepping where nothing more would change (`src/table/quality.ts`). To change it, edit `stepDown` or the constants at the top of the file.
+Decided during the run: the dev pin `?quality=<0-3>` applies its level at startup, so a pinned level above 1 compiles the lamp-shadow-free shaders on the first frame instead of in `warmUp`; the program count at level 3 is 9 and stays the same across the purchase. Automatic steps recompile once, as the Design accepts.
 
 ### B9.4 Speed check of the lit floor
 

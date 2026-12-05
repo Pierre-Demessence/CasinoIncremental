@@ -51,6 +51,8 @@ export interface TableScene {
    * first frame, which the dice reuse.
    */
   warmUp: (renderer: WebGLRenderer, camera: Camera) => void;
+  /** Whether each lamp casts its own shadow; the sun's shadow stays. Changing it recompiles shaders once. */
+  setLampShadows: (on: boolean) => void;
 }
 
 export function createScene(assets: GameAssets): TableScene {
@@ -127,5 +129,15 @@ export function createScene(assets: GameAssets): TableScene {
     }
   };
 
-  return { apply, pieces, scene, warmUp };
+  const setLampShadows = (on: boolean): void => {
+    for (const id of TABLE_IDS) {
+      const { lamp } = tables[id];
+      lamp.castShadow = on;
+      // Frees the 2048² shadow map; three.js creates it again if shadows come back.
+      if (!on)
+        lamp.shadow.dispose();
+    }
+  };
+
+  return { apply, pieces, scene, setLampShadows, warmUp };
 }

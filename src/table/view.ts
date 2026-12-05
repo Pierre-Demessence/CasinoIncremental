@@ -2,6 +2,7 @@ import { Color, PCFShadowMap, WebGLRenderer } from 'three';
 
 import type { GameAssets } from '@/table/assets';
 import type { FeltAt, Framing } from '@/table/camera';
+import type { QualityLevel } from '@/table/quality';
 import type { Look, TableScene } from '@/table/scene';
 import type { Table } from '@/table/table';
 
@@ -11,6 +12,7 @@ import { BodyDef, CoinDef, DieDef, PopupDef } from '@/table/components';
 import { tableAt, tableFraming } from '@/table/floor';
 import { palette } from '@/table/palette';
 import { popupFontPx } from '@/table/popup';
+import { lampShadowsAt, pixelRatioFor } from '@/table/quality';
 import { createScene } from '@/table/scene';
 import { POPUP_MS } from '@/table/table';
 
@@ -28,6 +30,7 @@ export class TableView {
   private readonly overlay: HTMLCanvasElement;
   private readonly overlayCtx: CanvasRenderingContext2D;
   private popupsShown = false;
+  private quality: QualityLevel = 0;
   private readonly renderer: WebGLRenderer;
   private readonly world3d: TableScene;
 
@@ -55,6 +58,16 @@ export class TableView {
       this.resize();
       this.watchPixelRatio();
     }, { once: true });
+  }
+
+  /**
+   * Applies a quality level: the 3D pixel ratio and the lamps' own shadows. The popups' overlay keeps
+   * the screen's pixel ratio, so their text stays sharp.
+   */
+  setQuality(level: QualityLevel): void {
+    this.quality = level;
+    this.world3d.setLampShadows(lampShadowsAt(level));
+    this.resize();
   }
 
   /** How many shader programs the renderer holds; a dev check that a purchase compiles none. */
@@ -124,7 +137,7 @@ export class TableView {
     this.dpr = window.devicePixelRatio || 1;
     this.cssW = Math.max(1, w);
     this.cssH = Math.max(1, h);
-    this.renderer.setPixelRatio(this.dpr);
+    this.renderer.setPixelRatio(pixelRatioFor(this.quality, this.dpr));
     this.renderer.setSize(this.cssW, this.cssH, true);
     frameCamera(this.camera, this.framing, this.cssW, this.cssH);
     Object.assign(this.overlay.style, {
