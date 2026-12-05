@@ -1,10 +1,16 @@
 import { describe, expect, it } from 'vitest';
 
+import type { TableId } from '@/table/floor';
+
 import { newEconomy } from '@/game/economy';
+import { createCamera, feltAt, frameCamera, screenOf } from '@/table/camera';
 import {
   allSpots,
+  BODY_INSET,
+  BODY_TOP,
   FLOOR_COLS,
   FLOOR_ROWS,
+  FLOOR_Y,
   floorFraming,
   ownedTables,
   SPOT_D,
@@ -19,6 +25,7 @@ import {
   tableFelt,
   tableFootprint,
   tableFraming,
+  tableUnder,
 } from '@/table/floor';
 
 describe('floor spots', () => {
@@ -83,5 +90,46 @@ describe('framings', () => {
     // Same row, so no depth span: only the margin.
     expect(both.box.h).toBe(1700);
     expect(floorFraming(['coin']).box.w).toBe(3700);
+  });
+});
+
+describe('a press in the floor view', () => {
+  const [W, H] = [1280, 720];
+  const camera = createCamera();
+  frameCamera(camera, floorFraming(['coin', 'dice']), W, H);
+
+  /** The press at the pixel where a floor-space point (x, height, z) is drawn. */
+  function pressOn(x: number, height: number, z: number, ids: readonly TableId[] = ['coin', 'dice']): TableId | null {
+    const px = screenOf(camera, { x, y: height, z }, W, H);
+    return tableUnder(height => feltAt(camera, px.x, px.y, W, H, height), ids);
+  }
+
+  it('hits a table on its felt, its rail and the front of its body', () => {
+    const dice = tableCentre('dice');
+    const front = dice.y + TABLE_D / 2;
+    expect(pressOn(dice.x, 0, dice.y)).toBe('dice');
+    expect(pressOn(tableCentre('coin').x, 0, tableCentre('coin').y)).toBe('coin');
+    // The rail's outer edge, a little above the felt.
+    expect(pressOn(dice.x, 20, front - 4)).toBe('dice');
+    // The body's front face, halfway between the floor and the rail.
+    expect(pressOn(dice.x, (FLOOR_Y + BODY_TOP) / 2, front - BODY_INSET)).toBe('dice');
+    expect(pressOn(dice.x, -100, front - BODY_INSET)).toBe('dice');
+  });
+
+  it('does nothing on the bare floor in front of the body', () => {
+    const dice = tableCentre('dice');
+    const front = dice.y + TABLE_D / 2;
+    // Inside the outline but outside the body: the floor under the rail's overhang and just beyond it.
+    expect(pressOn(dice.x, FLOOR_Y, front - BODY_INSET / 2)).toBeNull();
+    expect(pressOn(dice.x, FLOOR_Y, front + 60)).toBeNull();
+  });
+
+  it('does nothing on the floor between tables, an empty spot or an unowned table', () => {
+    const [coin, dice] = [tableCentre('coin'), tableCentre('dice')];
+    expect(pressOn((coin.x + dice.x) / 2, FLOOR_Y, coin.y)).toBeNull();
+    const empty = spotCentre({ col: 5, row: 2 });
+    expect(pressOn(empty.x, 0, empty.y)).toBeNull();
+    expect(pressOn(empty.x, FLOOR_Y, empty.y)).toBeNull();
+    expect(pressOn(dice.x, 0, dice.y, ['coin'])).toBeNull();
   });
 });

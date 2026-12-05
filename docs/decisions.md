@@ -10,14 +10,17 @@ makes it self-evident.
 
 ## D1 3D table drawn with three.js
 
-The table is 3D, drawn with three.js: a fixed orthographic camera tilted 60°
+The table is 3D, drawn with three.js: an orthographic camera tilted 60°
 from the table's front edge, toon lighting, the Kenney art as textures, and
 each kind of piece drawn as one instanced mesh. Measured in a throwaway
 prototype (since deleted), it drew 20,000 moving pieces in about 3 ms per frame, where
 flat 2D sprites took about 120 ms. It also gives real shadows and room for
 shapes flat sprites fake badly (a roulette wheel, chip stacks, bending
 cards). The orthographic camera keeps every piece the same size anywhere on
-the table, and 60° keeps the flat layout readable.
+the table, and 60° keeps the flat layout readable. The camera moves between a
+table view and the floor view at the same 60° tilt, so a zoom never changes
+the angle. Tables and floor are lit plainly (Lambert) while pieces keep toon
+shading.
 
 Rejected:
 

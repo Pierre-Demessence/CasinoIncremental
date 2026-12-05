@@ -1,6 +1,6 @@
 import type { Point, Rect } from '@/anim/dice-roll';
 import type { Economy } from '@/game/economy';
-import type { Framing } from '@/table/camera';
+import type { FeltAt, Framing } from '@/table/camera';
 
 import { diceCount } from '@/game/economy';
 import { ELEVATION_DEG } from '@/table/camera';
@@ -93,14 +93,32 @@ export function tableFelt(id: TableId): Rect {
   return centredRect(tableCentre(id), TABLE_W - FELT_INSET * 2, TABLE_D - FELT_INSET * 2);
 }
 
+/** The body under the table: the outline inset by {@link BODY_INSET}. */
+export function tableBody(id: TableId): Rect {
+  return centredRect(tableCentre(id), TABLE_W - BODY_INSET * 2, TABLE_D - BODY_INSET * 2);
+}
+
+function inRect(point: Point, r: Rect): boolean {
+  return point.x >= r.x && point.x <= r.x + r.w && point.y >= r.y && point.y <= r.y + r.h;
+}
+
 /** The table whose footprint holds `point`, if any. */
 export function tableAt(point: Point, ids: readonly TableId[] = TABLE_IDS): TableId | null {
-  for (const id of ids) {
-    const r = tableFootprint(id);
-    if (point.x >= r.x && point.x <= r.x + r.w && point.y >= r.y && point.y <= r.y + r.h)
-      return id;
-  }
-  return null;
+  return ids.find(id => inRect(point, tableFootprint(id))) ?? null;
+}
+
+/**
+ * The table a press in the floor view lands on, if any. The press point is tried at felt
+ * height against the whole outline (felt and rail), and at floor height against the body
+ * (its front face, which hides the floor behind it), so the bare floor around the body is
+ * not a table.
+ */
+export function tableUnder(at: FeltAt, ids: readonly TableId[]): TableId | null {
+  const onFelt = tableAt(at(0), ids);
+  if (onFelt)
+    return onFelt;
+  const onFloor = at(FLOOR_Y);
+  return ids.find(id => inRect(onFloor, tableBody(id))) ?? null;
 }
 
 /** The view of one table: its centre at felt height, in a {@link TABLE_BOX}. */

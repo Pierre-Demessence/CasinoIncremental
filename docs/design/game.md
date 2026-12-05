@@ -37,8 +37,8 @@ of those spots, and the floor fills up over the game.
   late-game floor holds dozens of tables playing at once.
 - **Watch from afar, play up close.** From the floor view the player watches;
   pressing a table zooms in on it, where pieces are played by hand with full
-  animations. Far tables show one payout total each instead of a popup per
-  piece.
+  animations. A Floor button at the top-left, or Escape, zooms back out. Far
+  tables show one payout total each instead of a popup per piece.
 - **Later games stay one press long.** Poker deals five cards and the hand
   pays; roulette spins once. Slot machines stand on the floor like tables.
   The depth is in each game's luck lever (marked cards, loaded dice), not in

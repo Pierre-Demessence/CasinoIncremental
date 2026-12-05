@@ -92,32 +92,48 @@ body {
   list-style: none;
 }
 
-.upgrade {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 2px 8px;
-  width: 100%;
+/* The look both kinds of button share. */
+.upgrade,
+.floor-button {
   padding: 10px 12px;
   border: 1px solid var(--color-border);
   border-radius: 10px;
   background: var(--color-panel-raised);
   color: var(--color-text);
   font: inherit;
-  text-align: left;
   cursor: pointer;
 }
 
-.upgrade:hover:not(:disabled) {
+.upgrade {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 8px;
+  width: 100%;
+  text-align: left;
+}
+
+.upgrade:hover:not(:disabled),
+.floor-button:hover {
   border-color: var(--color-accent);
 }
 
-.upgrade:active:not(:disabled) {
+.upgrade:active:not(:disabled),
+.floor-button:active {
   transform: translateY(1px);
 }
 
-.upgrade:focus-visible {
+.upgrade:focus-visible,
+.floor-button:focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
+}
+
+/* Shown only in a table view once the floor exists; sits over the stage's top-left corner. */
+.floor-button {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  font-weight: 700;
 }
 
 .upgrade:disabled {
@@ -166,6 +182,11 @@ body {
 
   .stage {
     padding: 8px;
+  }
+
+  .floor-button {
+    top: 8px;
+    left: 8px;
   }
 
   .panel {

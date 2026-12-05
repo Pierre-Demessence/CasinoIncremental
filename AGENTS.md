@@ -7,7 +7,7 @@ engine. Steam is the main target; the same build runs in the browser.
 
 ## Commands
 
-- Dev server: `npm run dev` (dev only: `?money=5000` starts with that much money)
+- Dev server: `npm run dev` (dev only: `?money=5000` starts with that much money; `window.__programCount()` reads the renderer's shader count, which a purchase must not change)
 - Build: `npm run build` (runs `tsc -b`, then `vite build`)
 - Lint: `npm run lint` / `npm run lint:fix`
 - Test: `npm test` / `npm run test:watch` / `npm run test:coverage`
@@ -28,10 +28,11 @@ Run lint, test and build before considering work done.
   coins, dice, payout popups), `view.ts` draws it with three.js (`scene.ts`,
   `pieces.ts`, `room.ts`: tables, plank floor, empty-spot outlines) and the
   popups on an overlay canvas (`popup.ts` sizes their text), `floor.ts` is the
-  floor grid, the tables' footprints and the two framings, `camera.ts` is the
-  one camera for drawing, picking and popups, `layout.ts` holds each table's
-  felt zone and the coin slots, `assets.ts` loads sprites and sounds,
-  `palette.ts` holds the art colors.
+  floor grid, the tables' footprints and the two framings, `focus.ts` is the
+  view state (table, floor, the moves between) and the look it gives each
+  frame, `camera.ts` is the one camera for drawing, picking and popups,
+  `layout.ts` holds each table's felt zone and the coin slots, `assets.ts`
+  loads sprites and sounds, `palette.ts` holds the art colors.
 - `src/ui/panel.ts` — money and the upgrade shop (plain DOM), beside the table canvas.
 - `src/format.ts` — money and rate labels; `src/sound.ts` — sound effects.
 - `src/assets/kenney/` — CC0 Kenney assets, with their license files.

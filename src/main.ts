@@ -2,31 +2,20 @@ import { AssetLoader } from '@pierre/ecs/modules/asset-loader';
 import { makeSeededRng } from '@pierre/ecs/modules/rng';
 import { AnimationFrameTickSource } from '@pierre/ecs/modules/tick';
 
-import type { Economy } from '@/game/economy';
 import type { FeltAt } from '@/table/camera';
-import type { Look } from '@/table/scene';
+import type { FocusState } from '@/table/focus';
 
 import { buy, newEconomy } from '@/game/economy';
 import { RateMeter } from '@/game/rate-meter';
 import { Sounds } from '@/sound';
 import { loadAssets } from '@/table/assets';
-import { floorFraming, ownedTables, tableFraming } from '@/table/floor';
+import { ownedTables, tableUnder } from '@/table/floor';
+import { advance, canvasCursor, endsSweep, floorButtonShown, focusLook, pressRoute, startFocus, startReveal, zoomInOn, zoomOut } from '@/table/focus';
 import { Table } from '@/table/table';
 import { TableView } from '@/table/view';
 import { Panel } from '@/ui/panel';
 
 import './style.css';
-
-/** The coin table alone, or both tables from the floor view once the dice table is bought. */
-function lookOf(eco: Economy): Look {
-  const owned = ownedTables(eco);
-  const dice = owned.includes('dice');
-  return {
-    framing: dice ? floorFraming(owned) : tableFraming('coin'),
-    lamps: { coin: 1, dice: dice ? 1 : 0 },
-    outlines: dice,
-  };
-}
 
 /** A hidden tab pauses the frame loop; one huge step on return would skip every animation. */
 const MAX_STEP_MS = 100;
@@ -64,25 +53,71 @@ async function start(app: HTMLElement): Promise<void> {
   table.sync();
 
   const view = new TableView(canvas, assets);
+  if (import.meta.env.DEV)
+    Object.assign(window, { __programCount: () => view.programCount() });
+
+  let focus = startFocus();
+  // The pointer's last felt point while a press is held in a table view; cleared on every state change.
+  let last: FeltAt | null = null;
+  // The pointer's last position over the canvas, to show the pointer cursor over a table in the floor view.
+  let hover: { clientX: number; clientY: number } | null = null;
+  const setFocus = (next: FocusState): void => {
+    if (endsSweep(focus, next))
+      last = null;
+    focus = next;
+  };
+
   const panel = new Panel(side, eco, (id) => {
-    if (buy(eco, id))
+    const before = ownedTables(eco).length;
+    if (buy(eco, id)) {
       table.sync();
+      if (ownedTables(eco).length > before)
+        setFocus(startReveal(focus));
+    }
   });
 
-  // Pressing and sweeping across the felt flips every coin the pointer passes over.
-  let last: FeltAt | null = null;
+  const floorButton = document.createElement('button');
+  floorButton.type = 'button';
+  floorButton.className = 'floor-button';
+  floorButton.textContent = 'Floor';
+  floorButton.hidden = true;
+  stage.append(floorButton);
+  const leaveTable = (): void => {
+    if (floorButtonShown(focus, ownedTables(eco)))
+      setFocus(zoomOut(focus));
+  };
+  floorButton.addEventListener('click', leaveTable);
+  window.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape')
+      leaveTable();
+  });
+
+  // In a table view, pressing and sweeping across the felt plays every piece the pointer passes over.
+  // In the floor view a press only picks a table; a camera move ignores every press.
   canvas.addEventListener('pointerdown', (event) => {
     void audio.resume();
-    canvas.setPointerCapture(event.pointerId);
-    last = view.feltAt(event);
-    table.pressAt(last);
+    const route = pressRoute(focus);
+    if (route === 'pick') {
+      const picked = tableUnder(view.feltAt(event), ownedTables(eco));
+      if (picked)
+        setFocus(zoomInOn(focus, picked));
+    }
+    else if (route === 'play') {
+      canvas.setPointerCapture(event.pointerId);
+      last = view.feltAt(event);
+      table.pressAt(last);
+    }
   });
   canvas.addEventListener('pointermove', (event) => {
+    hover = event;
     if (!last)
       return;
     const at = view.feltAt(event);
     table.pressAlong(last, at);
     last = at;
+  });
+  canvas.addEventListener('pointerleave', () => {
+    hover = null;
   });
   const release = (): void => {
     last = null;
@@ -92,8 +127,21 @@ async function start(app: HTMLElement): Promise<void> {
 
   const ticks = new AnimationFrameTickSource();
   ticks.subscribe(({ deltaMs }) => {
-    table.update(Math.min(deltaMs ?? 0, MAX_STEP_MS));
-    view.draw(table, lookOf(eco));
+    const dt = Math.min(deltaMs ?? 0, MAX_STEP_MS);
+    setFocus(advance(focus, dt));
+    table.update(dt);
+    const owned = ownedTables(eco);
+    view.draw(table, focusLook(focus, owned));
+    const showFloorButton = floorButtonShown(focus, owned);
+    if (floorButton.hidden === showFloorButton) {
+      floorButton.hidden = !showFloorButton;
+      if (!showFloorButton && document.activeElement === floorButton)
+        floorButton.blur();
+    }
+    const overTable = focus.phase === 'floor' && hover !== null && tableUnder(view.feltAt(hover), owned) !== null;
+    const cursor = canvasCursor(focus, overTable);
+    if (canvas.style.cursor !== cursor)
+      canvas.style.cursor = cursor;
     panel.update(meter.perSecond(performance.now()));
   });
   ticks.start();

@@ -82,13 +82,16 @@ Decided during the run: `TableScene.warmUp` compiles every material and uploads 
 
 ### B9.2 Camera moves between the floor and a table
 
-- [ ] `focus.ts` with tests covering AC3, AC5 and AC7; the floor-view hit test with a unit test.
-- [ ] `main.ts` routes input by state; the Floor button (a real `<button>` labelled "Floor", class `floor-button` built from the same tokens as `.upgrade`) and Escape; a dev-only hook exposing the renderer's program count (AC11).
-- [ ] Docs: `AGENTS.md` layout lists `focus.ts`; D1 says the camera moves between a table view and the floor view at the same 60° tilt, and that tables are lit plainly while pieces keep toon shading; `docs/design/game.md` names the Floor button and Escape.
-- [ ] Check: lint, tests, build; in the browser, real clicks and keys for AC5 and AC6, AC11's program count, screenshots mid-reveal and at its end.
+- [x] `focus.ts` with tests covering AC3, AC5 and AC7; the floor-view hit test with a unit test.
+- [x] `main.ts` routes input by state; the Floor button (a real `<button>` labelled "Floor", class `floor-button` built from the same tokens as `.upgrade`) and Escape; a dev-only hook exposing the renderer's program count (AC11).
+- [x] Docs: `AGENTS.md` layout lists `focus.ts`; D1 says the camera moves between a table view and the floor view at the same 60° tilt, and that tables are lit plainly while pieces keep toon shading; `docs/design/game.md` names the Floor button and Escape.
+- [x] Check: lint, tests, build; in the browser, real clicks and keys for AC5 and AC6, AC11's program count, screenshots mid-reveal and at its end.
 
 Visible after: the full reveal, zooming in by pressing a table, and back out with Floor or Escape.
 Needs you: watch the reveal and the zooms, and judge their timing and the Floor button (at the end).
+Decided during the run: the zooms and the pull-back blend the framing's centre and view box linearly, smoothstep-eased (`blend` in `src/table/focus.ts`); the Design's timings (1.6 s pull-back, 0.6 s lamp fade, 0.7 s zooms) are kept as they are (`PULL_BACK_MS`, `LAMP_FADE_MS`, `ZOOM_MS`), and the user judges them at the end. The alternative is a geometric blend of the box, which keeps the apparent zoom speed steadier. To change it, edit `blend` or the constants.
+Decided during the run: the empty-spot outlines stay on in the table views after the reveal (the room does not change when zooming), and the floor hit test is `tableUnder` in `src/table/floor.ts`.
+Decided during the run: the Floor button sits 16 px from the stage's top-left (8 px on a phone), over the canvas, where it covers only background or a neighbouring spot's outline, never the table, at 1280 × 720 and 390 × 844. To change it, edit `.floor-button` in `src/style.css`.
 
 ### B9.3 Slow GPUs step down
 

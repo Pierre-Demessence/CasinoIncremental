@@ -57,6 +57,11 @@ export class TableView {
     }, { once: true });
   }
 
+  /** How many shader programs the renderer holds; a dev check that a purchase compiles none. */
+  programCount(): number {
+    return this.renderer.info.programs?.length ?? 0;
+  }
+
   /** The felt point under a pointer event, for any height above the felt. */
   feltAt(event: { clientX: number; clientY: number }): FeltAt {
     const rect = this.canvas.getBoundingClientRect();
